@@ -286,6 +286,9 @@ class MainWindow(QWidget):
             scroll = QScrollArea()
             scroll.setObjectName("PageScroll")
             scroll.setWidgetResizable(True)
+            scroll.setAlignment(
+                Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop
+            )
             scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             scroll.setFrameShape(QFrame.Shape.NoFrame)
             scroll.setWidget(page)

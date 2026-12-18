@@ -27,6 +27,8 @@ HISTORY_KEYS = (
     "gpu_usage",
     "cpu_power",
     "gpu_power",
+    "cpu_freq_mhz",
+    "gpu_clock_mhz",
 )
 
 

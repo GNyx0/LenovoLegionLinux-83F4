@@ -18,8 +18,14 @@ from ..widgets import make_label
 
 
 class BasePage(QWidget):
+    # Keep dashboards readable on wide monitors instead of stretching every
+    # card and gauge across the whole window.  The scroll area centres the
+    # page when the viewport is wider than this.
+    MAX_CONTENT_WIDTH = 2200
+
     def __init__(self, controller, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self.setMaximumWidth(self.MAX_CONTENT_WIDTH)
         self.ctrl = controller
         self.backend = controller.backend
         self.root = QVBoxLayout(self)

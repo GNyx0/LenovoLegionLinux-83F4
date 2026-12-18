@@ -1,3 +1,9 @@
+legiond-83f4 (1.0.1-1) unstable; urgency=medium
+
+  * Rebuild for the v1.0.1 release series.
+
+ -- GNyx0 <245481215+GNyx0@users.noreply.github.com>  Thu, 18 Dec 2026 17:35:00 +0800
+
 legiond-83f4 (1.0.0-1) unstable; urgency=medium
 
   * Initial public build for Lenovo Legion Y9000P IAX10 (83F4).

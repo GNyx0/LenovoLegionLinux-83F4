@@ -1,5 +1,5 @@
 Package: lenovolegionlinux-83f4-dkms
-Version: 1.0.0-1
+Version: 1.0.1-1
 Section: kernel
 Priority: optional
 Architecture: amd64

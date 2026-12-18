@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 # ---------------------------------------------------------------------------
 # small helpers

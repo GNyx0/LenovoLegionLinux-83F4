@@ -1,3 +1,9 @@
+lenovolegionlinux-83f4-dkms (1.0.1-1) unstable; urgency=medium
+
+  * Rebuild for the v1.0.1 release series.
+
+ -- GNyx0 <245481215+GNyx0@users.noreply.github.com>  Thu, 18 Dec 2026 17:35:00 +0800
+
 lenovolegionlinux-83f4-dkms (1.0.0-1) unstable; urgency=medium
 
   * Initial DKMS package for the 83F4-custom LenovoLegionLinux tree.

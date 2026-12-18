@@ -68,9 +68,9 @@ The module is tested on Y9000P IAX10 (83F4) with BIOS Q7CN37WW and kernel
 
 ```bash
 sudo apt install \
-  ./lenovolegionlinux-83f4-dkms_1.0.0-1_amd64.deb \
-  ./legiond-83f4_1.0.0-1_amd64.deb \
-  ./legion-control_1.0.0-1_all.deb
+  ./lenovolegionlinux-83f4-dkms_1.0.1-1_amd64.deb \
+  ./legiond-83f4_1.0.1-1_amd64.deb \
+  ./legion-control_1.0.1-1_all.deb
 sudo reboot
 ```
 

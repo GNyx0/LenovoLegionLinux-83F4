@@ -11,7 +11,7 @@ OUT="${OUT:-$REPO/dist}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-PKG_VERSION="1.0.0-1"
+PKG_VERSION="1.0.1-1"
 MAINTAINER="GNyx0 <245481215+GNyx0@users.noreply.github.com>"
 UI_SRC="$REPO/python/legion_linux/legion_linux"
 KERNEL_SRC="$REPO/kernel_module"

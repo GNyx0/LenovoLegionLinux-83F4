@@ -10,6 +10,7 @@ PyQt6 控制中心 **Legion Control**。
 > 请先阅读免责声明：本项目会写入固件/EC/内核接口，使用风险自负。
 
 ![Legion Control 首页](docs/83f4/screenshots/dashboard.png)
+![最大化窗口的响应式布局](docs/83f4/screenshots/dashboard-maximized.png)
 
 ## 支持范围
 
@@ -26,9 +27,9 @@ PyQt6 控制中心 **Legion Control**。
 
 ```bash
 sudo apt install \
-  ./lenovolegionlinux-83f4-dkms_1.0.0-1_amd64.deb \
-  ./legiond-83f4_1.0.0-1_amd64.deb \
-  ./legion-control_1.0.0-1_all.deb
+  ./lenovolegionlinux-83f4-dkms_1.0.1-1_amd64.deb \
+  ./legiond-83f4_1.0.1-1_amd64.deb \
+  ./legion-control_1.0.1-1_all.deb
 sudo reboot
 ```
 
@@ -73,6 +74,9 @@ sudo apt install build-essential linux-headers-$(uname -r)
   网卡、音频、面板详情；界面状态与采样间隔；重启到固件设置。
 - **其他**：托盘菜单与后台通知、窗口边缘/右下角拖动调整大小、记住上次页面
   与窗口几何。
+- **响应式布局**：窗口可以自由拖动边缘/角落调整大小。仪表尺寸和页面内容宽度
+  有上限；窗口足够高时，首页会追加风扇/功耗/占用/频率趋势图，而不是把三个
+  仪表拉伸成整屏大小。1360×860 下保持紧凑布局。
 
 ![性能页](docs/83f4/screenshots/performance.png)
 ![风扇页](docs/83f4/screenshots/fan.png)

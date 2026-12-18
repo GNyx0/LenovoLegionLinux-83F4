@@ -71,7 +71,10 @@ class BatteryPage(BasePage):
         battery_layout.addLayout(self.card_header("电池状态", "ATL L24N4PC0 · 80 Wh 设计容量"))
         self.battery_gauge = RingGauge("BATTERY", ("#39D98A", "#2EE6FF"))
         self.battery_gauge.setMinimumSize(250, 238)
-        battery_layout.addWidget(self.battery_gauge, 1)
+        self.battery_gauge.setMaximumSize(320, 320)
+        battery_layout.addWidget(
+            self.battery_gauge, 1, Qt.AlignmentFlag.AlignHCenter
+        )
         self.battery_footer = make_label("", "small")
         self.battery_footer.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         battery_layout.addWidget(self.battery_footer)

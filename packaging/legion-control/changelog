@@ -1,3 +1,12 @@
+legion-control (1.0.1-1) unstable; urgency=medium
+
+  * Responsive layout fixes: cap gauge sizes, limit page width, and show
+    additional trend charts on tall windows instead of stretching gauges.
+  * Keep the normal 1360x860 dashboard compact and make maximized windows
+    fill the screen meaningfully.
+
+ -- GNyx0 <245481215+GNyx0@users.noreply.github.com>  Thu, 18 Dec 2026 17:35:00 +0800
+
 legion-control (1.0.0-1) unstable; urgency=medium
 
   * Initial public release for Lenovo Legion Y9000P IAX10 (83F4).

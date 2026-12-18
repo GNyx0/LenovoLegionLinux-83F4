@@ -80,14 +80,16 @@ class DashboardPage(BasePage):
         gauges.setContentsMargins(0, 2, 0, 0)
         gauges.setSpacing(4)
         self.cpu_gauge = RingGauge("CPU", ("#3CB6FF", "#2DE7FF"))
-        self.cpu_gauge.setMinimumHeight(218)
+        self.cpu_gauge.setMinimumHeight(280)
+        self.cpu_gauge.setMaximumSize(420, 300)
         self.mem_gauge = RingGauge("DRAM", ("#2ED3B7", "#3AC8FF"))
         self.mem_gauge.setMinimumHeight(190)
-        self.mem_gauge.setMaximumWidth(190)
+        self.mem_gauge.setMaximumSize(190, 190)
         self.gpu_gauge = RingGauge("GPU", ("#8A7CFF", "#42D1FF"))
-        self.gpu_gauge.setMinimumHeight(218)
+        self.gpu_gauge.setMinimumHeight(280)
+        self.gpu_gauge.setMaximumSize(420, 300)
         gauges.addWidget(self.cpu_gauge, 1)
-        gauges.addWidget(self.mem_gauge, 0, Qt.AlignmentFlag.AlignVCenter)
+        gauges.addWidget(self.mem_gauge, 0, Qt.AlignmentFlag.AlignCenter)
         gauges.addWidget(self.gpu_gauge, 1)
         hero_layout.addLayout(gauges)
 
@@ -120,7 +122,7 @@ class DashboardPage(BasePage):
         self._mode_bar.changed.connect(self._on_mode_changed)
         hero_layout.addWidget(self._mode_bar)
 
-        self.root.addWidget(hero, 1)
+        self.root.addWidget(hero)
 
         lower = QHBoxLayout()
         lower.setContentsMargins(0, 0, 0, 0)
@@ -180,6 +182,93 @@ class DashboardPage(BasePage):
         lower.addWidget(keyboard_card, 2)
 
         self.root.addLayout(lower)
+        self._extra_rows = [
+            self._build_extra_row(
+                [
+                    (
+                        "风扇趋势",
+                        "最近 60 秒 · RPM",
+                        "RPM",
+                        [
+                            {"key": "fan1", "name": "风扇 1", "color": "#42B7FF"},
+                            {"key": "fan2", "name": "风扇 2", "color": "#FF6B9A"},
+                            {"key": "fan3", "name": "风扇 3", "color": "#B096FF"},
+                        ],
+                        ("风扇 1", "#42B7FF"),
+                        ("风扇 2", "#FF6B9A"),
+                        ("风扇 3", "#B096FF"),
+                    ),
+                    (
+                        "功耗趋势",
+                        "最近 60 秒 · W",
+                        "W",
+                        [
+                            {"key": "cpu_power", "name": "CPU", "color": "#FFB454"},
+                            {"key": "gpu_power", "name": "GPU", "color": "#39D98A"},
+                        ],
+                        ("CPU", "#FFB454"),
+                        ("GPU", "#39D98A"),
+                    ),
+                ]
+            ),
+            self._build_extra_row(
+                [
+                    (
+                        "占用趋势",
+                        "最近 60 秒 · %",
+                        "%",
+                        [
+                            {"key": "cpu_usage", "name": "CPU", "color": "#42B7FF"},
+                            {"key": "gpu_usage", "name": "GPU", "color": "#B096FF"},
+                        ],
+                        ("CPU", "#42B7FF"),
+                        ("GPU", "#B096FF"),
+                    ),
+                    (
+                        "频率趋势",
+                        "最近 60 秒 · MHz",
+                        "MHz",
+                        [
+                            {"key": "cpu_freq_mhz", "name": "CPU", "color": "#42B7FF"},
+                            {"key": "gpu_clock_mhz", "name": "GPU", "color": "#B096FF"},
+                        ],
+                        ("CPU", "#42B7FF"),
+                        ("GPU", "#B096FF"),
+                    ),
+                ]
+            ),
+        ]
+        for row in self._extra_rows:
+            self.root.addWidget(row, 2)
+            row.hide()
+        self.root.addStretch(1)
+
+    def _build_extra_row(self, cards: list) -> QWidget:
+        row_widget = QWidget()
+        row = QHBoxLayout(row_widget)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(16)
+        for title, subtitle, unit, series, *legends in cards:
+            card, layout = self.card(margins=(20, 14, 20, 12), spacing=6)
+            card.setMinimumHeight(190)
+            header = self.card_header(title, subtitle)
+            for legend, color in legends:
+                header.addWidget(legend_chip(legend, color))
+            layout.addLayout(header)
+            chart = TimeSeriesChart(series, unit=unit, compact=False)
+            chart.setMinimumHeight(120)
+            layout.addWidget(chart, 1)
+            row.addWidget(card, 1)
+            key = series[0]["key"]
+            if key == "fan1":
+                self.fan_trend = chart
+            elif key == "cpu_power":
+                self.power_trend = chart
+            elif key == "cpu_usage":
+                self.usage_trend = chart
+            elif key == "cpu_freq_mhz":
+                self.freq_trend = chart
+        return row_widget
 
     def _mini_stat(self, row: QHBoxLayout, title: str, icon: str, color: str) -> QLabel:
         box = QVBoxLayout()
@@ -224,6 +313,27 @@ class DashboardPage(BasePage):
             old = sample.get("kbd_brightness")
             if old is not None:
                 self.kb_slider.set_value(int(old))
+
+    # -- responsive extra charts ------------------------------------------
+    def _update_extra_visibility(self) -> None:
+        rows = getattr(self, "_extra_rows", None)
+        if not rows:
+            return
+        # Show the additional trends only when the maximized/tall window has
+        # enough room.  This keeps the default 1360x860 dashboard compact
+        # without ever stretching the gauges to fill a 1600px-tall screen.
+        visible = self.height() >= 1220
+        for row in rows:
+            if row.isVisible() != visible:
+                row.setVisible(visible)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._update_extra_visibility()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._update_extra_visibility()
 
     # -- live updates ------------------------------------------------------
     def on_sample(self, sample: dict) -> None:
@@ -284,6 +394,17 @@ class DashboardPage(BasePage):
             pass
 
         self.chart.set_data(self.ctrl.history_series(["cpu_temp", "gpu_temp"]))
+        if hasattr(self, "fan_trend"):
+            self.fan_trend.set_data(self.ctrl.history_series(["fan1", "fan2", "fan3"]))
+            self.power_trend.set_data(
+                self.ctrl.history_series(["cpu_power", "gpu_power"])
+            )
+            self.usage_trend.set_data(
+                self.ctrl.history_series(["cpu_usage", "gpu_usage"])
+            )
+            self.freq_trend.set_data(
+                self.ctrl.history_series(["cpu_freq_mhz", "gpu_clock_mhz"])
+            )
 
 
 __all__ = ["DashboardPage"]

@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GNyx0
+#
+# Legion Control is a community UI for LenovoLegionLinux and is not
+# affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+
 """Reusable, self-painted widgets for the modern control center."""
 
 from __future__ import annotations
@@ -40,6 +46,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QSizePolicy,
+    QSizeGrip,
     QSlider,
     QVBoxLayout,
     QWidget,
@@ -933,6 +940,31 @@ class StatusChip(QWidget):
         painter.setFont(font)
         painter.setPen(QColor(color.red(), color.green(), color.blue(), 245).lighter(120))
         painter.drawText(QRectF(x, rect.top(), rect.right() - x - 10, rect.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self._text)
+
+
+class ResizeGrip(QSizeGrip):
+    """Visible bottom-right resize grip for the frameless window."""
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setFixedSize(20, 20)
+        self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+        self.setToolTip("拖动调整窗口大小")
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        pen = QPen(QColor(208, 222, 242, 150), 1.6)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        width = self.width()
+        height = self.height()
+        for offset in (5, 9, 13, 17):
+            painter.drawLine(
+                QPointF(width - offset, height - 2),
+                QPointF(width - 2, height - offset),
+            )
+        painter.end()
 
 
 class ConfirmDialog(QDialog):

@@ -1,19 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GNyx0
+#
+# Legion Control is a community UI for LenovoLegionLinux and is not
+# affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+
 """Main window, sidebar, custom title bar and toast notifications."""
 
 from __future__ import annotations
 
 from typing import Dict, Optional
 
-from PyQt6.QtCore import QByteArray, QEasingCurve, QPropertyAnimation, QPoint, QTimer, Qt
+from PyQt6.QtCore import (
+    QByteArray,
+    QEasingCurve,
+    QEvent,
+    QPropertyAnimation,
+    QPoint,
+    QTimer,
+    Qt,
+)
 from PyQt6.QtGui import QAction, QColor, QPainter
 from PyQt6.QtWidgets import (
+    QApplication,
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QMenu,
     QScrollArea,
-    QSizeGrip,
+    QScrollBar,
     QStackedWidget,
     QSystemTrayIcon,
     QVBoxLayout,
@@ -37,6 +52,7 @@ from .widgets import (
     IconButton,
     LogoMark,
     NavButton,
+    ResizeGrip,
     StatusChip,
     make_app_icon,
     make_label,
@@ -178,6 +194,9 @@ class MainWindow(QWidget):
         self._toast_timer.timeout.connect(self._fade_toast_out)
 
         self._build()
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
         self.ctrl.sampled.connect(self._on_sample)
         self._tray: Optional[QSystemTrayIcon] = None
         self._tray_menu: Optional[QMenu] = None
@@ -273,10 +292,9 @@ class MainWindow(QWidget):
             self._pages[key] = page
             self.stack.addWidget(scroll)
 
-        self.size_grip = QSizeGrip(self.root_frame)
-        self.size_grip.setFixedSize(18, 18)
-        self.size_grip.setStyleSheet("background: transparent;")
+        self.size_grip = ResizeGrip(self.root_frame)
         self.size_grip.raise_()
+        QTimer.singleShot(0, self._position_size_grip)
 
         self.toast = QLabel(self.root_frame)
         self.toast.setObjectName("Toast")
@@ -397,13 +415,55 @@ class MainWindow(QWidget):
             self.showMaximized()
             self.max_button.set_icon("restore")
 
+    def _position_size_grip(self) -> None:
+        if not hasattr(self, "size_grip"):
+            return
+        self.size_grip.move(
+            max(0, self.root_frame.width() - self.size_grip.width() - 2),
+            max(0, self.root_frame.height() - self.size_grip.height() - 2),
+        )
+        self.size_grip.raise_()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._position_size_grip()
+        QTimer.singleShot(0, self._position_size_grip)
+
+    def _resize_edges_at(self, global_pos: QPoint) -> Qt.Edge:
+        local = self.mapFromGlobal(global_pos)
+        margin = 7
+        edges = Qt.Edge(0)
+        if local.x() <= margin:
+            edges |= Qt.Edge.LeftEdge
+        elif local.x() >= self.width() - margin:
+            edges |= Qt.Edge.RightEdge
+        if local.y() <= margin:
+            edges |= Qt.Edge.TopEdge
+        elif local.y() >= self.height() - margin:
+            edges |= Qt.Edge.BottomEdge
+        return edges
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if (
+            event.type() == QEvent.Type.MouseButtonPress
+            and isinstance(watched, QWidget)
+            and watched.window() is self
+            and event.button() == Qt.MouseButton.LeftButton
+            and not self.isMaximized()
+            and not self.isFullScreen()
+            and not isinstance(watched, QScrollBar)
+        ):
+            edges = self._resize_edges_at(event.globalPosition().toPoint())
+            if edges != Qt.Edge(0):
+                handle = self.windowHandle()
+                if handle is not None and handle.startSystemResize(edges):
+                    event.accept()
+                    return True
+        return super().eventFilter(watched, event)
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        if hasattr(self, "size_grip"):
-            self.size_grip.move(
-                self.root_frame.width() - self.size_grip.width() - 2,
-                self.root_frame.height() - self.size_grip.height() - 2,
-            )
+        self._position_size_grip()
         if hasattr(self, "toast") and self.toast.isVisible():
             self._position_toast()
 
@@ -420,6 +480,9 @@ class MainWindow(QWidget):
             self.ctrl.shutdown()
         except Exception:  # noqa: BLE001
             pass
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
         super().closeEvent(event)
 
     # -- live header -------------------------------------------------------

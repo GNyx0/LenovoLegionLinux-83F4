@@ -3313,6 +3313,96 @@ static const struct model_config model_q7cn = {
 	.has_instant_boot = true,
 };
 
+// Legion Y9000P IAX10 (83F4) - 2025, Intel Core Ultra 9 275HX + RTX 5060
+// BIOS: Q7CN37WW, EC firmware 2b0. Dedicated entry for this chassis; it is
+// kept separate from model_q7cn (83F5 / 16IAX10H) so that future changes
+// made for this unit do not alter the 83F5 configuration.
+//
+// Everything below was verified against this unit's DSDT dump
+// (legion-83f4-firmware/DSDT.dsl) and live hardware:
+// - Same Q7CN WMI surface as the 83F5: GameZone WMAA 0x2C/0x2D
+//   (1 quiet, 2 balanced, 3 performance, 0xFF custom, 0xE0 extreme;
+//   performance/custom/extreme require AC), Fan Method WMAB 5/6
+//   (live table in EC F9F0..F9F9, one shared level table 1..10, set
+//   commits via LECR(0xD0,1,1,2)), Other Method WMAE (fan RPM
+//   0x04030001/2/4, CPU/GPU temperature 0x05040000/0x05050000, fan full
+//   speed 0x04020000, instant boot 0x03010001/2), CPU Method WMAC is an
+//   empty stub so power limits go through WMAE/WMI3.
+// - On this firmware the EC F9F0..F9F9 fan table reads back as all zero
+//   before the EC has first entered custom mode; entering custom fills
+//   the default 1,2,3,4,5,6,7,8,8,8. Extreme mode (ODV1 == 4) returns
+//   the static 1..10 placeholder from WMAB. Both observed on this unit.
+// - LENOVO_FAN_TABLE_DATA (WQA3) on this SKU yields fan1
+//   1600..5100 RPM and fan2 1600..5100 RPM in 10 levels; the third fan
+//   (firmware fan 4, hwmon fan3) is read through WMAE 0x04030004.
+// - The keyboard has a white-only backlight controlled by the KBLC
+//   method; ideapad-laptop already registers and drives
+//   platform::kbd_backlight, so LLL must not claim keyboard access.
+//   Keyboard lighting is USB-HID ITE 048d:c197, there is no WMI RGB or
+//   Y-logo/IO-port lighting on this model.
+// - Power-limit defaults read from the firmware: low-power 55/65,
+//   balanced 90/125, performance 130/190, max-power 140/205 and
+//   custom 90/125 W; CPU temperature limit 103 C, GPU target offset 55.
+// - Rapid charge / conservation use VPC0.GBMD/SBMC as on the 83F5.
+static const struct model_config model_q7cn_83f4 = {
+	.registers = &ec_register_offsets_v0,
+	.check_embedded_controller_id = true,
+	.embedded_controller_id = 0x5508,
+	.memoryio_physical_ec_start = 0xC400,
+	.memoryio_size = 0x300,
+	.has_minifancurve = false,
+	.has_custom_powermode = true,
+	.has_extreme_powermode = true,
+	.access_method_powermode = ACCESS_METHOD_WMI,
+	.access_method_keyboard = ACCESS_METHOD_NO_ACCESS,
+	.access_method_temperature = ACCESS_METHOD_WMI3,
+	.access_method_fanspeed = ACCESS_METHOD_WMI3,
+	.access_method_fancurve = ACCESS_METHOD_WMI3,
+	.access_method_fanfullspeed = ACCESS_METHOD_WMI3,
+	.access_method_powerlimits = ACCESS_METHOD_WMI3,
+	.skip_ic_temp = true,
+	.skip_oc_controls = true,
+	.skip_lockfancontroller = true,
+	/* Fan Method WMAB implements only ids 5/6 (see the header comment). */
+	.skip_fan_maxspeed = true,
+	.fanfullspeed_requires_custom_powermode = true,
+	.skip_ylogo_light = true,
+	.skip_ioport_light = true,
+	.acpi_check_dev = false,
+	.ramio_physical_start = 0xFE500400,
+	.ramio_size = 0x300,
+	.acpi_paths = { [ACPI_PATH_STA] = "\\_SB.PC00.LPCB.EC0.VPC0._STA",
+			[ACPI_PATH_CFG] = "\\_SB.PC00.LPCB.EC0.VPC0._CFG",
+			[ACPI_PATH_READ_RAPIDCHARGE] =
+				"\\_SB.PC00.LPCB.EC0.VPC0.GBMD",
+			[ACPI_PATH_WRITE_RAPIDCHARGE] =
+				"\\_SB.PC00.LPCB.EC0.VPC0.SBMC" },
+	/*
+	 * LENOVO_FAN_TABLE_DATA (WQA3, switched on GSKU) carries one RPM
+	 * ladder per fan; fan 1 / sensor 0x01 (CPU fan), fan 2 / sensor
+	 * 0x05 (GPU fan) and fan 4 / sensor 0x04 (the small third fan,
+	 * hwmon fan3; its ladder is not exposed). There is no (fan 1,
+	 * sensor 0x04) row, so fan1_level_rpm_table comes from the
+	 * sensor 0x01 row.
+	 */
+	.has_fancurve_defaults = true,
+	.wmi_fancurve_speed_only = true,
+	/* WMAE Get 0x04030004 returns EC FASF * 100 (fan 4 RPM) */
+	.has_third_fan = true,
+	/* PL/OC attributes are hidden (skip_oc_controls) in favour of the
+	 * lenovo-wmi-other firmware-attributes, which need GameZone bound
+	 * by lenovo-wmi-gamezone.
+	 */
+	.leave_gamezone_wmi_unbound = true,
+	/* the EC floors the fan table at the mode default on resume */
+	.restore_fancurve_on_resume = true,
+	.has_fan_unlock = false,
+	.has_fn_lock = false,
+	.has_flip_to_start = true,
+	/* WMAE get/set 0x03010001/0x03010002 (EC EACS/ETCS) */
+	.has_instant_boot = true,
+};
+
 // Legion Pro 5 16ADR10 (83LT) - 2025, AMD + RTX 50
 // BIOS: RLCN31WW, EC 0x5508. Facts below are from this unit's DSDT
 // (L = dsdt.dsl line, issue #445); the WMA* methods live in \_SB.GZFD:
@@ -4422,6 +4512,17 @@ static const struct dmi_system_id optimistic_allowlist[] = {
 			DMI_MATCH(DMI_BIOS_VERSION, "Q7CN"),
 		},
 		.driver_data = (void *)&model_q7cn
+	},
+	{
+		// Legion Y9000P IAX10 (83F4), BIOS Q7CN; dedicated config
+		// verified against this unit's Q7CN37WW DSDT
+		.ident = "Q7CN 83F4 Y9000P IAX10",
+		.matches = {
+			DMI_MATCH(DMI_SYS_VENDOR, "LENOVO"),
+			DMI_MATCH(DMI_PRODUCT_NAME, "83F4"),
+			DMI_MATCH(DMI_BIOS_VERSION, "Q7CN"),
+		},
+		.driver_data = (void *)&model_q7cn_83f4
 	},
 	{
 		// Legion Pro 5 16ADR10 (83LT), BIOS RLCN (issue #445); the
@@ -6651,6 +6752,7 @@ wmi_fancurve_speed_unit(const struct model_config *model)
 	       model == &model_secn	 ? FAN_SPEED_UNIT_RPM_HUNDRED :
 	       model == &model_kwcn	 ? FAN_SPEED_UNIT_LEVEL :
 	       model == &model_q7cn	 ? FAN_SPEED_UNIT_LEVEL :
+	       model == &model_q7cn_83f4 ? FAN_SPEED_UNIT_LEVEL :
 	       model == &model_q6cn_lu	 ? FAN_SPEED_UNIT_LEVEL :
 	       model == &model_q6cn_f3	 ? FAN_SPEED_UNIT_LEVEL :
 	       model == &model_q6cn	 ? FAN_SPEED_UNIT_LEVEL :

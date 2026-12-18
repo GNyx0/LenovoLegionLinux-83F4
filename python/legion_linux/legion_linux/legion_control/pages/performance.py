@@ -7,8 +7,10 @@ from typing import Dict, Optional
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -28,6 +30,7 @@ from ..widgets import (
     ModeCard,
     SliderRow,
     StatusChip,
+    TextPromptDialog,
     ToggleRow,
     make_label,
 )
@@ -74,6 +77,28 @@ class PerformancePage(BasePage):
         self.tuning_hint.setWordWrap(True)
         tuning_layout.addWidget(self.tuning_hint)
 
+        preset_header = QHBoxLayout()
+        preset_header.setContentsMargins(0, 2, 0, 0)
+        preset_header.setSpacing(8)
+        preset_header.addWidget(make_label("我的调校预设", "small"))
+        preset_header.addStretch(1)
+        self.save_tuning_preset_button = QPushButton("＋ 保存当前")
+        self.save_tuning_preset_button.setObjectName("PillButton")
+        self.save_tuning_preset_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.save_tuning_preset_button.clicked.connect(self._on_save_tuning_preset)
+        preset_header.addWidget(self.save_tuning_preset_button)
+        tuning_layout.addLayout(preset_header)
+        self.tuning_presets_grid = QGridLayout()
+        self.tuning_presets_grid.setContentsMargins(0, 0, 0, 0)
+        self.tuning_presets_grid.setHorizontalSpacing(8)
+        self.tuning_presets_grid.setVerticalSpacing(8)
+        tuning_layout.addLayout(self.tuning_presets_grid)
+        self.tuning_presets_empty = make_label(
+            "还没有自定义调校预设。点击「保存当前」把滑杆值存为预设。", "tiny"
+        )
+        self.tuning_presets_empty.setWordWrap(True)
+        tuning_layout.addWidget(self.tuning_presets_empty)
+
         tuning = self.backend.get_tuning()
         if not tuning:
             tuning_layout.addWidget(make_label("当前固件没有暴露可调校的功耗属性。", "small"))
@@ -90,6 +115,7 @@ class PerformancePage(BasePage):
                 row.set_enabled(False)
             self.tuning_rows[item["key"]] = row
             tuning_layout.addWidget(row)
+        self._refresh_tuning_presets()
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 6, 0, 0)
         buttons.setSpacing(10)
@@ -201,6 +227,92 @@ class PerformancePage(BasePage):
             row = self.tuning_rows.get(item["key"])
             if row:
                 row.set_value(item["current"])
+
+    # -- user tuning presets ----------------------------------------------
+    def _refresh_tuning_presets(self) -> None:
+        while self.tuning_presets_grid.count():
+            item = self.tuning_presets_grid.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        try:
+            presets = self.ctrl.presets.tuning_presets()
+        except Exception as exc:  # noqa: BLE001
+            presets = {}
+            self.ctrl.error(exc)
+        for index, (name, values) in enumerate(presets.items()):
+            button = QPushButton(name)
+            button.setObjectName("PillButton")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setToolTip("点击载入参数到滑杆；右键可删除")
+            button.clicked.connect(
+                lambda checked=False, vals=values: self._load_tuning_preset(vals)
+            )
+            button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            button.customContextMenuRequested.connect(
+                lambda pos, n=name, b=button: self._show_tuning_preset_menu(b, pos, n)
+            )
+            self.tuning_presets_grid.addWidget(button, index // 3, index % 3)
+        self.tuning_presets_empty.setVisible(not presets)
+
+    def _load_tuning_preset(self, values: Dict[str, int]) -> None:
+        for key, value in values.items():
+            row = self.tuning_rows.get(key)
+            if row is not None:
+                row.set_value(int(value))
+        self.ctrl.notify("已载入调校预设，点击「应用」写入固件", "info")
+
+    def _show_tuning_preset_menu(self, button: QPushButton, pos, name: str) -> None:
+        menu = QMenu(self)
+        delete_action = menu.addAction("删除预设")
+        delete_action.triggered.connect(lambda: self._delete_tuning_preset(name))
+        menu.exec(button.mapToGlobal(pos))
+
+    def _on_save_tuning_preset(self) -> None:
+        name = TextPromptDialog.ask(
+            self,
+            "保存调校预设",
+            "当前滑杆上的 PL1/PL2、温度墙和 GPU 偏移会保存为预设；载入后仍需点击「应用」才会写入固件。",
+            placeholder="例如：游戏持久 120W",
+        )
+        if not name:
+            return
+        try:
+            existing = self.ctrl.presets.tuning_presets()
+            if name in existing and not ConfirmDialog.ask(
+                self,
+                "覆盖调校预设？",
+                f"用户调校预设「{name}」已存在，是否覆盖？",
+                confirm_text="覆盖",
+            ):
+                return
+            values = {
+                key: int(row.slider.value()) for key, row in self.tuning_rows.items()
+            }
+            self.ctrl.presets.save_tuning_preset(name, values)
+        except Exception as exc:  # noqa: BLE001
+            self.ctrl.error(exc)
+            return
+        self._refresh_tuning_presets()
+        self.ctrl.notify(f"已保存调校预设「{name}」", "success")
+
+    def _delete_tuning_preset(self, name: str) -> None:
+        if not ConfirmDialog.ask(
+            self,
+            "删除调校预设？",
+            f"确定删除用户调校预设「{name}」吗？",
+            confirm_text="删除",
+            danger=True,
+            icon_name="trash",
+        ):
+            return
+        try:
+            self.ctrl.presets.delete_tuning_preset(name)
+        except Exception as exc:  # noqa: BLE001
+            self.ctrl.error(exc)
+            return
+        self._refresh_tuning_presets()
+        self.ctrl.notify(f"已删除调校预设「{name}」", "success")
 
     def _ensure_custom_mode(self) -> bool:
         if self.backend.get_mode() == "custom":

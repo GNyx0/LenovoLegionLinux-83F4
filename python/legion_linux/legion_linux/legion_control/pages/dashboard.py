@@ -67,7 +67,7 @@ class DashboardPage(BasePage):
         title_col.addWidget(make_label("Y9000P IAX10 的性能、温度与风扇概览", "small"))
         head.addLayout(title_col)
         head.addStretch(1)
-        head.addWidget(StatusChip("每秒刷新", color="#7E8DA5"))
+        head.addWidget(StatusChip("定时刷新", color="#7E8DA5"))
         hero_layout.addLayout(head)
 
         gauges = QHBoxLayout()

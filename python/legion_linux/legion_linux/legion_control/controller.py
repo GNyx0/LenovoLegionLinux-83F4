@@ -9,6 +9,7 @@ from typing import Deque, Dict, List, Optional
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from .backend import BackendError, LegionBackend, TelemetryWorker
+from .storage import PresetStore, UiSettings
 
 HISTORY_KEYS = (
     "cpu_temp",
@@ -30,6 +31,8 @@ class Controller(QObject):
     def __init__(self, backend: LegionBackend, parent=None) -> None:
         super().__init__(parent)
         self.backend = backend
+        self.ui = UiSettings()
+        self.presets = PresetStore()
         self.last_sample: Dict = {}
         self.history: Dict[str, Deque[Optional[float]]] = {
             key: deque(maxlen=60) for key in HISTORY_KEYS
@@ -102,6 +105,9 @@ class Controller(QObject):
             "success",
         )
         return True
+
+    def set_interval(self, seconds: float) -> None:
+        self.worker.set_interval(seconds)
 
     def shutdown(self) -> None:
         self.worker.stop()

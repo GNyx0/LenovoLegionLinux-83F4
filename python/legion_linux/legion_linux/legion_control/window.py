@@ -4,16 +4,18 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
-from PyQt6.QtCore import QEasingCurve, QPropertyAnimation, QPoint, QTimer, Qt
-from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtCore import QByteArray, QEasingCurve, QPropertyAnimation, QPoint, QTimer, Qt
+from PyQt6.QtGui import QAction, QColor, QPainter
 from PyQt6.QtWidgets import (
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QScrollArea,
     QSizeGrip,
     QStackedWidget,
+    QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
 )
@@ -152,9 +154,11 @@ class HeaderBar(QWidget):
 
 
 class MainWindow(QWidget):
-    def __init__(self, backend: LegionBackend) -> None:
+    def __init__(self, backend: LegionBackend, persist: bool = True) -> None:
         super().__init__()
         self.backend = backend
+        self._persist = persist
+        self.restored_geometry = False
         self.setWindowTitle("Legion Control")
         self.setWindowIcon(make_app_icon())
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
@@ -175,7 +179,64 @@ class MainWindow(QWidget):
 
         self._build()
         self.ctrl.sampled.connect(self._on_sample)
-        self.set_page("dashboard")
+        self._tray: Optional[QSystemTrayIcon] = None
+        self._tray_menu: Optional[QMenu] = None
+        if persist:
+            geometry = self.ctrl.ui.get_geometry()
+            if geometry:
+                try:
+                    restored = self.restoreGeometry(
+                        QByteArray.fromBase64(geometry.encode("ascii"))
+                    )
+                    self.restored_geometry = bool(restored)
+                except Exception:  # noqa: BLE001
+                    self.restored_geometry = False
+            try:
+                self.ctrl.set_interval(self.ctrl.ui.get_refresh_interval())
+            except Exception:  # noqa: BLE001
+                pass
+            page = self.ctrl.ui.get_last_page("dashboard")
+            valid_keys = {item[0] for item in NAV_ITEMS}
+            self.set_page(page if page in valid_keys else "dashboard")
+        else:
+            self.set_page("dashboard")
+        if persist and QSystemTrayIcon.isSystemTrayAvailable():
+            self._build_tray()
+
+    def _build_tray(self) -> None:
+        tray = QSystemTrayIcon(make_app_icon(), self)
+        tray.setToolTip("Legion Control · 83F4")
+        menu = QMenu(self)
+        show_action = QAction("打开 Legion Control", self)
+        show_action.triggered.connect(self._show_from_tray)
+        menu.addAction(show_action)
+        hide_action = QAction("隐藏窗口", self)
+        hide_action.triggered.connect(self.hide)
+        menu.addAction(hide_action)
+        menu.addSeparator()
+        quit_action = QAction("退出", self)
+        quit_action.triggered.connect(self.close)
+        menu.addAction(quit_action)
+        tray.setContextMenu(menu)
+        tray.activated.connect(self._on_tray_activated)
+        tray.show()
+        self._tray = tray
+        self._tray_menu = menu
+
+    def _show_from_tray(self) -> None:
+        self.setWindowState(
+            self.windowState() & ~Qt.WindowState.WindowMinimized
+        )
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            self._show_from_tray()
 
     # -- construction ------------------------------------------------------
     def _build(self) -> None:
@@ -322,6 +383,11 @@ class MainWindow(QWidget):
         self.header_title.setText(item[3])
         self.header_subtitle.setText(item[4])
         self._current_page = key
+        if self._persist:
+            try:
+                self.ctrl.ui.set_last_page(key)
+            except Exception:  # noqa: BLE001
+                pass
 
     def toggle_maximize(self) -> None:
         if self.isMaximized():
@@ -342,6 +408,14 @@ class MainWindow(QWidget):
             self._position_toast()
 
     def closeEvent(self, event) -> None:  # noqa: N802
+        if self._persist:
+            try:
+                geometry = bytes(self.saveGeometry().toBase64()).decode("ascii")
+                self.ctrl.ui.set_geometry(geometry)
+                if self._current_page:
+                    self.ctrl.ui.set_last_page(self._current_page)
+            except Exception:  # noqa: BLE001
+                pass
         try:
             self.ctrl.shutdown()
         except Exception:  # noqa: BLE001
@@ -402,6 +476,15 @@ class MainWindow(QWidget):
             self._toast_anim.setEndValue(1.0)
             self._toast_anim.start()
         self._toast_timer.start(2800)
+        if self._tray is not None and (
+            not self.isActiveWindow() or self.isMinimized() or not self.isVisible()
+        ):
+            icon = (
+                QSystemTrayIcon.MessageIcon.Warning
+                if kind == "error"
+                else QSystemTrayIcon.MessageIcon.Information
+            )
+            self._tray.showMessage("Legion Control", message, icon, 3200)
 
     def _fade_toast_out(self) -> None:
         if self._toast_anim:

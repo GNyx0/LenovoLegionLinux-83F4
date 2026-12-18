@@ -37,6 +37,7 @@ from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
     QSizePolicy,
     QSlider,
@@ -282,6 +283,14 @@ def _scaled_icon(painter: QPainter, name: str, rect: QRectF, color, width: float
     elif name == "usb":
         rr(4.0, 8.0, 16.0, 8.0, 2.0)
         rr(9.0, 11.0, 6.0, 2.0, 1.0)
+    elif name == "trash":
+        line(5.0, 7.0, 19.0, 7.0)
+        line(9.0, 7.0, 10.0, 4.5)
+        line(15.0, 7.0, 14.0, 4.5)
+        line(10.0, 4.5, 14.0, 4.5)
+        rr(6.5, 8.0, 11.0, 11.5, 1.8)
+        line(10.0, 10.5, 10.0, 16.5)
+        line(14.0, 10.5, 14.0, 16.5)
     else:
         circle(12.0, 12.0, 8.0)
     painter.restore()
@@ -1001,3 +1010,96 @@ class ConfirmDialog(QDialog):
     ) -> bool:
         dialog = cls(parent, title, message, confirm_text, cancel_text, danger, icon_name)
         return dialog.exec() == QDialog.DialogCode.Accepted
+
+
+class TextPromptDialog(QDialog):
+    """Small frameless prompt used for naming user presets."""
+
+    def __init__(
+        self,
+        parent: Optional[QWidget],
+        title: str,
+        message: str,
+        default: str = "",
+        placeholder: str = "",
+        confirm_text: str = "保存",
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setModal(True)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        card = QFrame()
+        card.setObjectName("DialogCard")
+        outer.addWidget(card)
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(24, 22, 24, 20)
+        layout.setSpacing(12)
+        title_label = make_label(title, "h2")
+        layout.addWidget(title_label)
+        if message:
+            body = make_label(message, "body")
+            body.setWordWrap(True)
+            layout.addWidget(body)
+        self.line_edit = QLineEdit()
+        self.line_edit.setText(default)
+        self.line_edit.setPlaceholderText(placeholder)
+        self.line_edit.setMaxLength(24)
+        self.line_edit.setMinimumHeight(36)
+        layout.addWidget(self.line_edit)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 4, 0, 0)
+        row.setSpacing(10)
+        row.addStretch(1)
+        cancel = QPushButton("取消")
+        cancel.setObjectName("GhostButton")
+        cancel.setCursor(Qt.CursorShape.PointingHandCursor)
+        cancel.clicked.connect(self.reject)
+        row.addWidget(cancel)
+        self.confirm_button = QPushButton(confirm_text)
+        self.confirm_button.setObjectName("PrimaryButton")
+        self.confirm_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.confirm_button.clicked.connect(self.accept)
+        row.addWidget(self.confirm_button)
+        layout.addLayout(row)
+        self.setFixedWidth(440)
+        self.line_edit.textChanged.connect(self._update_button)
+        self.line_edit.returnPressed.connect(self._accept_if_valid)
+        self._update_button(self.line_edit.text())
+        self.line_edit.setFocus()
+        self.line_edit.selectAll()
+
+    def _update_button(self, text: str) -> None:
+        self.confirm_button.setEnabled(bool(text.strip()))
+
+    def _accept_if_valid(self) -> None:
+        if self.line_edit.text().strip():
+            self.accept()
+
+    def value(self) -> str:
+        return self.line_edit.text().strip()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        if self.parentWidget():
+            parent_rect = self.parentWidget().window().frameGeometry()
+            x = parent_rect.left() + (parent_rect.width() - self.width()) // 2
+            y = parent_rect.top() + (parent_rect.height() - self.height()) // 2
+            self.move(max(0, x), max(0, y))
+
+    @classmethod
+    def ask(
+        cls,
+        parent: Optional[QWidget],
+        title: str,
+        message: str = "",
+        default: str = "",
+        placeholder: str = "",
+        confirm_text: str = "保存",
+    ) -> Optional[str]:
+        dialog = cls(parent, title, message, default, placeholder, confirm_text)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            return dialog.value()
+        return None

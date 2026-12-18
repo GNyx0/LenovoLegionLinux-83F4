@@ -225,6 +225,7 @@ class LegionBackend:
         self._energy_last: Optional[Tuple[int, float]] = None
         self._energy_max: Optional[int] = None
         self._static_cache: Optional[Dict[str, str]] = None
+        self._hardware_details_cache: Optional[Dict[str, str]] = None
         self._gpu_static_cache: Optional[Dict[str, Any]] = None
         self._gnome_available: Optional[bool] = None
 
@@ -828,6 +829,35 @@ class LegionBackend:
         time.sleep(0.05)
 
     # -- display / GPU static info ----------------------------------------
+    def session_user(self) -> Optional[Tuple[str, int, str]]:
+        """Return (name, uid, home) for the desktop user when available."""
+        session = self._session_user()
+        if not session:
+            return None
+        user, uid = session
+        try:
+            home = pwd.getpwnam(user).pw_dir
+        except KeyError:
+            home = "/tmp"
+        return user, uid, home
+
+    @staticmethod
+    def _edid_panel_name() -> Optional[str]:
+        for path in sorted(glob.glob("/sys/class/drm/card*-eDP-*/edid")):
+            try:
+                raw = Path(path).read_bytes()
+            except OSError:
+                continue
+            if len(raw) < 128:
+                continue
+            for offset in (54, 72, 90, 108):
+                block = raw[offset : offset + 18]
+                if len(block) == 18 and block[3] == 0xFC:
+                    name = block[5:].split(b"\x00", 1)[0].decode("ascii", "ignore").strip()
+                    if name:
+                        return name
+        return None
+
     def get_gpu_static(self) -> Dict[str, Any]:
         if self._gpu_static_cache is not None:
             return self._gpu_static_cache
@@ -860,6 +890,7 @@ class LegionBackend:
             "resolution": None,
             "refresh": None,
             "size": None,
+            "panel": self._edid_panel_name(),
         }
         try:
             res = _run(["xrandr", "--query"], timeout=2)
@@ -892,6 +923,108 @@ class LegionBackend:
                     if "*" in (mode_match.group(4) or ""):
                         break
         return info
+
+    def get_hardware_details(self) -> Dict[str, str]:
+        """Additional read-only hardware inventory for the System page."""
+        if self._hardware_details_cache is not None:
+            return self._hardware_details_cache
+        details: Dict[str, str] = {}
+
+        # Memory modules via SMBIOS (root needed; silently skipped otherwise).
+        modules: List[str] = []
+        try:
+            res = _run(["dmidecode", "-t", "memory"], timeout=3)
+            if res.returncode == 0:
+                blocks = re.split(r"\n\s*\n", res.stdout)
+                for block in blocks:
+                    if "Memory Device" not in block:
+                        continue
+                    size = re.search(r"^\s*Size:\s*(.+)$", block, re.M)
+                    if not size or "No Module" in size.group(1):
+                        continue
+                    kind = re.search(r"^\s*Type:\s*(.+)$", block, re.M)
+                    speed = re.search(r"^\s*Speed:\s*(.+)$", block, re.M)
+                    maker = re.search(r"^\s*Manufacturer:\s*(.+)$", block, re.M)
+                    part = re.search(r"^\s*Part Number:\s*(.+)$", block, re.M)
+                    pieces = [size.group(1).strip()]
+                    if kind:
+                        pieces.append(kind.group(1).strip())
+                    if speed:
+                        pieces.append(speed.group(1).strip())
+                    if maker:
+                        pieces.append(maker.group(1).strip())
+                    if part:
+                        pieces.append(part.group(1).strip())
+                    modules.append(" · ".join(pieces))
+        except (OSError, subprocess.SubprocessError):
+            pass
+        if modules:
+            details["memory"] = "\n".join(f"• {item}" for item in modules)
+        else:
+            mem = _read_meminfo()
+            details["memory"] = f"{mem.get('MemTotal', 0) / 1024 / 1024:.0f} GB（SMBIOS 明细不可读）"
+
+        # NVMe drives (model / capacity / serial).
+        storage_lines: List[str] = []
+        for controller in sorted(glob.glob("/sys/class/nvme/nvme*")):
+            base = os.path.basename(controller)
+            model = _r(os.path.join(controller, "model")) or "NVMe"
+            serial = _r(os.path.join(controller, "serial")) or "—"
+            firmware = _r(os.path.join(controller, "firmware_rev")) or ""
+            namespace = sorted(glob.glob(f"/sys/class/block/{base}n*"))[0] if glob.glob(f"/sys/class/block/{base}n*") else None
+            size_text = ""
+            if namespace:
+                try:
+                    sectors = int(Path(namespace, "size").read_text(encoding="utf-8").strip())
+                    gb = sectors * 512 / 1_000_000_000
+                    size_text = f"{gb / 1000:.1f} TB" if gb >= 1000 else f"{gb:.0f} GB"
+                except (OSError, ValueError):
+                    size_text = ""
+            line = f"{model} · {size_text or '—'} · S/N {serial}"
+            if firmware:
+                line += f" · 固件 {firmware}"
+            storage_lines.append(line)
+        if storage_lines:
+            details["storage"] = "\n".join(f"• {item}" for item in storage_lines)
+
+        # PCI network and audio inventory.
+        network_lines: List[str] = []
+        audio_lines: List[str] = []
+        try:
+            res = _run(["lspci", "-nn"], timeout=2)
+            if res.returncode == 0:
+                for line in res.stdout.splitlines():
+                    cleaned = re.sub(r"\s*\[[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\]", "", line)
+                    cleaned = re.sub(r"\s*\(rev [0-9a-fA-F]+\)\s*$", "", cleaned).strip()
+                    if "Ethernet controller" in line or "Network controller" in line:
+                        network_lines.append(cleaned.split(": ", 1)[-1])
+                    if "Audio device" in line:
+                        audio_lines.append(cleaned.split(": ", 1)[-1])
+        except (OSError, subprocess.SubprocessError):
+            pass
+        details["network"] = "\n".join(f"• {item}" for item in network_lines) or "—"
+        details["audio"] = "\n".join(f"• {item}" for item in audio_lines) or "—"
+        details["board"] = _r("/sys/class/dmi/id/board_name") or "—"
+        details["panel"] = self._edid_panel_name() or "—"
+        self._hardware_details_cache = details
+        return details
+
+    def reboot_to_firmware(self) -> None:
+        if not os.path.isdir("/sys/firmware/efi"):
+            raise BackendError("当前系统不是 UEFI 启动，无法重启到固件设置")
+        try:
+            result = subprocess.run(
+                ["systemctl", "reboot", "--firmware-setup"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise BackendError(f"重启到固件设置失败：{exc}") from exc
+        if result.returncode != 0:
+            raise BackendError(
+                "重启到固件设置失败：" + (result.stderr.strip() or result.stdout.strip())
+            )
 
     # -- GNOME OLED-care helpers ------------------------------------------
     def _session_user(self) -> Optional[Tuple[str, int]]:
@@ -1321,9 +1454,13 @@ class TelemetryWorker(QThread):
         super().__init__(parent)
         self.backend = backend
         self._running = True
+        self._interval = 1.0
 
     def stop(self) -> None:
         self._running = False
+
+    def set_interval(self, seconds: float) -> None:
+        self._interval = max(0.5, min(10.0, float(seconds)))
 
     def run(self) -> None:  # pragma: no cover - timing/thread loop
         while self._running:
@@ -1334,4 +1471,4 @@ class TelemetryWorker(QThread):
             except Exception as exc:  # noqa: BLE001 - keep the UI alive
                 self.failed.emit(str(exc))
             elapsed = time.monotonic() - started
-            self.msleep(max(100, int((1.0 - elapsed) * 1000)))
+            self.msleep(max(100, int((self._interval - elapsed) * 1000)))

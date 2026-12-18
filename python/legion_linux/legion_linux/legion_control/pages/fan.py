@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
+    QMenu,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -24,6 +25,7 @@ from ..widgets import (
     ConfirmDialog,
     MetricTile,
     StatusChip,
+    TextPromptDialog,
     ToggleRow,
     make_label,
 )
@@ -46,9 +48,13 @@ class FanPage(BasePage):
         self._loaded_levels: List[int] = list(FAN_DEFAULT_CURVE)
         self._ladders = self.backend.fan_ladders()
         self._on_ac = True
-        self._profile: Optional[str] = None
+        self._profile: Optional[str] = self.backend.get_mode()
         self._fullspeed_row: Optional[ToggleRow] = None
+        self._auto_curve_row: Optional[ToggleRow] = None
+        self._auto_pending = False
         self._build()
+        self._refresh_user_presets()
+        self._refresh_auto_curve_row()
         self._load_curve()
         if self.ctrl.last_sample:
             self.on_sample(self.ctrl.last_sample)
@@ -106,6 +112,28 @@ class FanPage(BasePage):
             preset_grid.addWidget(button, index // 3, index % 3)
         control_layout.addLayout(preset_grid)
 
+        user_header = QHBoxLayout()
+        user_header.setContentsMargins(0, 2, 0, 0)
+        user_header.setSpacing(8)
+        user_header.addWidget(make_label("我的预设", "small"))
+        user_header.addStretch(1)
+        self.save_preset_button = QPushButton("＋ 保存当前")
+        self.save_preset_button.setObjectName("PillButton")
+        self.save_preset_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.save_preset_button.clicked.connect(self._on_save_preset)
+        user_header.addWidget(self.save_preset_button)
+        control_layout.addLayout(user_header)
+        self.user_presets_grid = QGridLayout()
+        self.user_presets_grid.setContentsMargins(0, 0, 0, 0)
+        self.user_presets_grid.setHorizontalSpacing(8)
+        self.user_presets_grid.setVerticalSpacing(8)
+        control_layout.addLayout(self.user_presets_grid)
+        self.user_presets_empty = make_label(
+            "还没有自定义预设。点击「保存当前」把当前曲线存为预设。", "tiny"
+        )
+        self.user_presets_empty.setWordWrap(True)
+        control_layout.addWidget(self.user_presets_empty)
+
         button_row = QHBoxLayout()
         button_row.setContentsMargins(0, 4, 0, 0)
         button_row.setSpacing(8)
@@ -135,6 +163,15 @@ class FanPage(BasePage):
         self._fullspeed_row.toggled.connect(self._on_fullspeed_toggled)
         control_layout.addWidget(self._fullspeed_row)
 
+        self._auto_curve_row = ToggleRow(
+            "进入自定义后自动应用曲线",
+            "仅本应用运行时生效：切换到自定义模式并接通电源约 2.6 秒后，"
+            "写入下面保存的自动曲线。",
+            icon_name="refresh",
+        )
+        self._auto_curve_row.toggled.connect(self._on_auto_curve_toggled)
+        control_layout.addWidget(self._auto_curve_row)
+
         self.hint_label = make_label(
             "说明：本机使用固件的 1–10 等级表，温度轴由 EC 固定；"
             "进入自定义模式后约 1 秒，EC 会把曲线抬到模式默认值，写入前会等待约 2.6 秒。"
@@ -147,6 +184,156 @@ class FanPage(BasePage):
         main.addWidget(control_card, 2)
         self.root.addLayout(main)
         self.root.addStretch(1)
+
+    # -- user preset library ----------------------------------------------
+    def _refresh_user_presets(self) -> None:
+        while self.user_presets_grid.count():
+            item = self.user_presets_grid.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        try:
+            presets = self.ctrl.presets.fan_presets()
+        except Exception as exc:  # noqa: BLE001
+            presets = {}
+            self.ctrl.error(exc)
+        for index, (name, levels) in enumerate(presets.items()):
+            button = QPushButton(name)
+            button.setObjectName("PillButton")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setToolTip("点击载入到编辑器；右键可删除")
+            button.clicked.connect(
+                lambda checked=False, lv=levels: self._load_user_preset(lv)
+            )
+            button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            button.customContextMenuRequested.connect(
+                lambda pos, n=name, b=button: self._show_user_preset_menu(b, pos, n)
+            )
+            self.user_presets_grid.addWidget(button, index // 3, index % 3)
+        self.user_presets_empty.setVisible(not presets)
+
+    def _load_user_preset(self, levels: List[int]) -> None:
+        if self._busy:
+            return
+        self.editor.set_levels(levels, emit=True)
+        self.curve_note.setText("已载入用户预设，点击「应用曲线」写入硬件。")
+
+    def _show_user_preset_menu(self, button: QPushButton, pos, name: str) -> None:
+        menu = QMenu(self)
+        delete_action = menu.addAction("删除预设")
+        delete_action.triggered.connect(lambda: self._delete_user_preset(name))
+        menu.exec(button.mapToGlobal(pos))
+
+    def _on_save_preset(self) -> None:
+        name = TextPromptDialog.ask(
+            self,
+            "保存风扇预设",
+            "当前 10 点曲线会保存为用户预设；之后可在「我的预设」中一键载入。",
+            placeholder="例如：夜间静音",
+        )
+        if not name:
+            return
+        if name in PRESETS:
+            self.ctrl.notify("与内置预设同名，请换一个名称", "error")
+            return
+        try:
+            existing = self.ctrl.presets.fan_presets()
+            if name in existing and not ConfirmDialog.ask(
+                self,
+                "覆盖预设？",
+                f"用户预设「{name}」已存在，是否用当前曲线覆盖？",
+                confirm_text="覆盖",
+            ):
+                return
+            self.ctrl.presets.save_fan_preset(name, self.editor.levels())
+        except Exception as exc:  # noqa: BLE001
+            self.ctrl.error(exc)
+            return
+        self._refresh_user_presets()
+        self.ctrl.notify(f"已保存用户预设「{name}」", "success")
+
+    def _delete_user_preset(self, name: str) -> None:
+        if not ConfirmDialog.ask(
+            self,
+            "删除风扇预设？",
+            f"确定删除用户预设「{name}」吗？",
+            confirm_text="删除",
+            danger=True,
+            icon_name="trash",
+        ):
+            return
+        try:
+            self.ctrl.presets.delete_fan_preset(name)
+        except Exception as exc:  # noqa: BLE001
+            self.ctrl.error(exc)
+            return
+        self._refresh_user_presets()
+        self.ctrl.notify(f"已删除用户预设「{name}」", "success")
+
+    # -- custom-mode auto curve -------------------------------------------
+    def _refresh_auto_curve_row(self) -> None:
+        if self._auto_curve_row is None:
+            return
+        self._auto_curve_row.set_value(
+            self.ctrl.ui.get_auto_custom_curve() is not None
+        )
+
+    def _on_auto_curve_toggled(self, checked: bool) -> None:
+        try:
+            if checked:
+                self.ctrl.ui.set_auto_custom_curve(self.editor.levels())
+            else:
+                self.ctrl.ui.set_auto_custom_curve(None)
+        except Exception as exc:  # noqa: BLE001
+            self.ctrl.error(exc)
+            self._refresh_auto_curve_row()
+            return
+        self._refresh_auto_curve_row()
+        if checked:
+            self.ctrl.notify(
+                "已把当前曲线设为自动曲线：进入自定义模式后约 2.6 秒应用",
+                "success",
+            )
+        else:
+            self.ctrl.notify("已关闭自定义模式自动应用曲线", "success")
+
+    def _schedule_auto_curve(self) -> None:
+        if self._auto_pending:
+            return
+        if self.ctrl.ui.get_auto_custom_curve() is None:
+            return
+        if self._busy or self._dirty:
+            if self._dirty:
+                self.curve_note.setText("检测到未应用的编辑，本次不自动应用保存的曲线。")
+            return
+        self._auto_pending = True
+        self.curve_note.setText("已进入自定义模式，约 2.6 秒后自动应用保存的曲线…")
+        QTimer.singleShot(2600, self._apply_auto_curve)
+
+    def _apply_auto_curve(self) -> None:
+        self._auto_pending = False
+        curve = self.ctrl.ui.get_auto_custom_curve()
+        if not curve or self._busy:
+            return
+        if self.backend.get_mode() != "custom" or not self.backend.is_on_ac():
+            return
+        if self._dirty:
+            return
+        self._set_busy(True)
+        try:
+            self.backend.write_fan_curve(curve)
+        except BackendError as exc:
+            self.ctrl.error(exc)
+            self._set_busy(False)
+            return
+        levels_now, _initialized = self.backend.read_fan_curve()
+        if levels_now:
+            self._loaded_levels = list(levels_now)
+            self.editor.set_levels(levels_now)
+            self._dirty = False
+        self._set_busy(False)
+        self.curve_note.setText("已自动应用进入自定义模式时保存的曲线。")
+        self.ctrl.notify("已自动应用自定义风扇曲线", "success")
 
     # -- curve helpers -----------------------------------------------------
     def _load_curve(self) -> None:
@@ -292,6 +479,7 @@ class FanPage(BasePage):
         self.tile_fan1.set_value(f"{fan1} RPM" if fan1 is not None else "—", sub1)
         self.tile_fan2.set_value(f"{fan2} RPM" if fan2 is not None else "—", sub2)
         self.tile_fan3.set_value(f"{fan3} RPM" if fan3 is not None else "—", "辅助散热")
+        previous_profile = self._profile
         profile = sample.get("profile")
         self._profile = profile
         self._on_ac = bool(sample.get("on_ac"))
@@ -306,6 +494,12 @@ class FanPage(BasePage):
                 enabled=enabled,
                 tooltip=None if enabled else "需要自定义模式和电源适配器",
             )
+        if (
+            profile == "custom"
+            and previous_profile != "custom"
+            and self._on_ac
+        ):
+            self._schedule_auto_curve()
         self._update_buttons()
 
 

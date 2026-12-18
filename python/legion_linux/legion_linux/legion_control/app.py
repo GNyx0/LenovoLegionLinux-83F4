@@ -18,7 +18,9 @@ from .window import MainWindow, NAV_ITEMS
 
 def parse_args(argv: List[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Legion Control - modern LLL control center")
-    parser.add_argument("--page", default="dashboard", help="initial page key")
+    parser.add_argument(
+        "--page", default=None, help="initial page key (default: last used page)"
+    )
     parser.add_argument(
         "--screenshot", metavar="DIR", help="render each page to PNG in DIR and exit"
     )
@@ -56,11 +58,11 @@ def main(argv: List[str] | None = None) -> int:
     apply_theme(app)
 
     backend = LegionBackend()
-    window = MainWindow(backend)
+    window = MainWindow(backend, persist=not bool(args.screenshot))
     if args.page:
         window.set_page(args.page)
     screen = app.primaryScreen()
-    if screen is not None:
+    if screen is not None and not window.restored_geometry:
         geometry = screen.availableGeometry()
         window.move(geometry.center() - window.rect().center())
 

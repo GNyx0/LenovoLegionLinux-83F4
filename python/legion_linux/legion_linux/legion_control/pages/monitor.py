@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=too-many-statements
 
 """Resource monitor: live metrics and rolling charts."""
 

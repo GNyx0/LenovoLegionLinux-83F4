@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=invalid-name,too-many-statements,attribute-defined-outside-init,broad-exception-caught
 
 """Dashboard: live gauges, mode selector and quick controls."""
 
@@ -11,18 +12,10 @@ from __future__ import annotations
 from typing import Optional
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QSizePolicy,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from ..backend import MODE_DESCRIPTIONS, MODE_LABELS
+from ..backend import MODE_LABELS
 from ..charts import MeterBar, RingGauge, TimeSeriesChart
-from ..theme import mode_color
 from ..widgets import (
     IconWidget,
     SegmentBar,

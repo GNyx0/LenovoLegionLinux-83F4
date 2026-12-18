@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=too-many-statements,broad-exception-caught
 
 """Fan page: live RPM, curve editor, presets and full-speed control."""
 
@@ -16,8 +17,6 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QMenu,
     QPushButton,
-    QSizePolicy,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -70,7 +69,6 @@ class FanPage(BasePage):
         tiles = QHBoxLayout()
         tiles.setContentsMargins(0, 0, 0, 0)
         tiles.setSpacing(14)
-        fan1_ladder, fan2_ladder = self._ladders
         self.tile_fan1 = MetricTile("CPU 风扇", "fan", "#42B7FF")
         self.tile_fan2 = MetricTile("GPU 风扇", "fan", "#42B7FF")
         self.tile_fan3 = MetricTile("辅助风扇", "fan", "#42B7FF")
@@ -445,7 +443,7 @@ class FanPage(BasePage):
             self._set_busy(False)
             self.curve_note.setText("写入失败，请检查模式、电源连接或固件状态。")
             return
-        levels_now, initialized = self.backend.read_fan_curve()
+        levels_now, _initialized = self.backend.read_fan_curve()
         if levels_now:
             self._loaded_levels = list(levels_now)
             self.editor.set_levels(levels_now)

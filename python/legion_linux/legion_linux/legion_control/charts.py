@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=invalid-name,too-many-branches,too-many-statements,unused-argument
 
 """Custom-painted charts and gauges for the modern Legion Control UI."""
 
@@ -222,7 +223,12 @@ class RingGauge(QWidget):
         painter.setFont(label_font)
         painter.setPen(QColor(c1.red(), c1.green(), c1.blue(), 235))
         painter.drawText(
-            QRectF(center_rect.left(), center_rect.top() + center_rect.height() * 0.57, center_rect.width(), center_rect.height() * 0.17),
+            QRectF(
+                center_rect.left(),
+                center_rect.top() + center_rect.height() * 0.57,
+                center_rect.width(),
+                center_rect.height() * 0.17,
+            ),
             int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop),
             self._label,
         )
@@ -233,7 +239,12 @@ class RingGauge(QWidget):
             painter.setFont(caption_font)
             painter.setPen(QColor("#9BAAC0"))
             painter.drawText(
-                QRectF(center_rect.left(), center_rect.top() + center_rect.height() * 0.78, center_rect.width(), center_rect.height() * 0.18),
+                QRectF(
+                    center_rect.left(),
+                    center_rect.top() + center_rect.height() * 0.78,
+                    center_rect.width(),
+                    center_rect.height() * 0.18,
+                ),
                 int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop),
                 self._caption,
             )
@@ -275,7 +286,16 @@ class MeterBar(QWidget):
             gradient.setColorAt(0.0, QColor(self._accent[0]))
             gradient.setColorAt(1.0, QColor(self._accent[1]))
             painter.setBrush(QBrush(gradient))
-            painter.drawRoundedRect(QRectF(rect.left(), rect.top(), max(width, radius * 2), rect.height()), radius, radius)
+            painter.drawRoundedRect(
+                QRectF(
+                    rect.left(),
+                    rect.top(),
+                    max(width, radius * 2),
+                    rect.height(),
+                ),
+                radius,
+                radius,
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -362,7 +382,6 @@ class TimeSeriesChart(QWidget):
             if self._window <= 1:
                 return plot.right()
             # Align the newest sample to the right edge of the plot.
-            slots_after = self._window - 1 - index - (self._window - count)
             # index is within the current data list (newest at end): compute
             # position from the right, leaving empty history on the left.
             offset = self._window - count + index

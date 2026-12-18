@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=broad-exception-caught
 
 """Devices page: keyboard backlight, input toggles and privacy switches."""
 
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
-from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout
 
 from ..widgets import SliderRow, ToggleRow, make_label
 from .base import BasePage
@@ -135,7 +136,7 @@ class DevicesPage(BasePage):
                 self._kb_slider.set_value(int(sample["kbd_brightness"]))
 
     def _on_toggle(self, key: str, checked: bool) -> None:
-        title, _subtitle, _icon, on_message, off_message = TOGGLE_META[key]
+        _title, _subtitle, _icon, on_message, off_message = TOGGLE_META[key]
         if not self.ctrl.set_bool(key, checked, on_message if checked else off_message):
             feature = (self.ctrl.last_sample or {}).get("features", {}).get(key)
             if key in self.rows:

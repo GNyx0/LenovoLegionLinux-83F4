@@ -3,13 +3,13 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=invalid-name,too-many-lines,too-few-public-methods,too-many-branches,too-many-statements,unused-argument
 
 """Reusable, self-painted widgets for the modern control center."""
 
 from __future__ import annotations
 
-import math
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 from PyQt6.QtCore import (
     QEasingCurve,
@@ -18,7 +18,6 @@ from PyQt6.QtCore import (
     QRectF,
     QSize,
     Qt,
-    QTimer,
     pyqtProperty,
     pyqtSignal,
 )
@@ -33,7 +32,6 @@ from PyQt6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
-    QPolygonF,
     QRadialGradient,
 )
 from PyQt6.QtWidgets import (
@@ -52,7 +50,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .theme import COLORS, FONT_NUM, FONT_UI
+from .theme import FONT_NUM, FONT_UI
 
 
 def qcolor(value: str | QColor, alpha: Optional[int] = None) -> QColor:
@@ -781,7 +779,6 @@ class ModeCard(QAbstractButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         accent = QColor(self._accent[0])
-        accent_dark = QColor(self._accent[1])
         if self._active:
             gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
             gradient.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 54))
@@ -822,7 +819,16 @@ class ModeCard(QAbstractButton):
         font.setWeight(QFont.Weight.Bold)
         painter.setFont(font)
         painter.setPen(QColor("#F5FAFF"))
-        painter.drawText(QRectF(tile.right() + 10, tile.top() - 2, rect.right() - tile.right() - 24, 24), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self._title)
+        painter.drawText(
+            QRectF(
+                tile.right() + 10,
+                tile.top() - 2,
+                rect.right() - tile.right() - 24,
+                24,
+            ),
+            int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+            self._title,
+        )
 
         if self._active:
             dot_center = QPointF(rect.right() - 18, rect.top() + 18)
@@ -939,7 +945,11 @@ class StatusChip(QWidget):
         font.setPixelSize(11)
         painter.setFont(font)
         painter.setPen(QColor(color.red(), color.green(), color.blue(), 245).lighter(120))
-        painter.drawText(QRectF(x, rect.top(), rect.right() - x - 10, rect.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self._text)
+        painter.drawText(
+            QRectF(x, rect.top(), rect.right() - x - 10, rect.height()),
+            int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+            self._text,
+        )
 
 
 class ResizeGrip(QSizeGrip):

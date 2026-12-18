@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=invalid-name,too-many-boolean-expressions,attribute-defined-outside-init,broad-exception-caught
 
 """Main window, sidebar, custom title bar and toast notifications."""
 
@@ -19,7 +20,7 @@ from PyQt6.QtCore import (
     QTimer,
     Qt,
 )
-from PyQt6.QtGui import QAction, QColor, QPainter
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QApplication,
     QFrame,
@@ -35,7 +36,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .backend import MODE_LABELS, MODE_REQUIRES_AC, LegionBackend
+from .backend import MODE_LABELS, LegionBackend
 from .controller import Controller
 from .pages import (
     BatteryPage,

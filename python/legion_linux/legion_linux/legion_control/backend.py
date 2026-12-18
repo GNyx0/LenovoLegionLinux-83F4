@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=too-many-branches,too-many-statements,too-many-lines,broad-exception-caught
 
 """Hardware/backend layer for the modern Legion Control application.
 
@@ -15,7 +16,9 @@ lookup logic generic enough to fail gracefully if an attribute is missing.
 from __future__ import annotations
 
 import glob
+import json
 import os
+import platform
 import pwd
 import re
 import shutil
@@ -132,7 +135,9 @@ def _join(base: Optional[str], *parts: str) -> Optional[str]:
 def _run(cmd: List[str], timeout: float = 2.0) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     env.setdefault("LC_ALL", "C")
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+    return subprocess.run(
+        cmd, capture_output=True, text=True, timeout=timeout, env=env, check=False
+    )
 
 
 def _read_cpu_times() -> Tuple[int, int]:
@@ -521,14 +526,22 @@ class LegionBackend:
     @staticmethod
     def _systemctl(*args: str, timeout: float = 5.0) -> subprocess.CompletedProcess:
         return subprocess.run(
-            ["systemctl", *args], capture_output=True, text=True, timeout=timeout
+            ["systemctl", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
         )
 
     @staticmethod
     def _unit_state(*args: str) -> bool:
         try:
             return subprocess.run(
-                ["systemctl", *args], capture_output=True, text=True, timeout=5
+                ["systemctl", *args],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
             ).returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False
@@ -565,16 +578,12 @@ class LegionBackend:
         return "/etc/legion-83f4/power-sync.json"
 
     def _read_sync_state(self) -> Dict[str, Any]:
-        import json
-
         try:
             return json.loads(Path(self._power_sync_state_path()).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
 
     def _write_sync_state(self, state: Dict[str, Any]) -> None:
-        import json
-
         os.makedirs("/etc/legion-83f4", exist_ok=True)
         Path(self._power_sync_state_path()).write_text(
             json.dumps(state, indent=2), encoding="utf-8"
@@ -794,13 +803,14 @@ class LegionBackend:
     def fan_levels_rpm(self, levels: List[int]) -> List[Tuple[Optional[int], Optional[int]]]:
         fan1, fan2 = self.fan_ladders()
         result: List[Tuple[Optional[int], Optional[int]]] = []
-        for level in levels:
-            def pick(table: Optional[List[int]]) -> Optional[int]:
-                if not table or level < 1 or level > len(table):
-                    return None
-                return table[level - 1]
 
-            result.append((pick(fan1), pick(fan2)))
+        def pick(table: Optional[List[int]], level: int) -> Optional[int]:
+            if not table or level < 1 or level > len(table):
+                return None
+            return table[level - 1]
+
+        for level in levels:
+            result.append((pick(fan1, level), pick(fan2, level)))
         return result
 
     # -- battery / power supply -------------------------------------------
@@ -1000,7 +1010,8 @@ class LegionBackend:
             model = _r(os.path.join(controller, "model")) or "NVMe"
             serial = _r(os.path.join(controller, "serial")) or "—"
             firmware = _r(os.path.join(controller, "firmware_rev")) or ""
-            namespace = sorted(glob.glob(f"/sys/class/block/{base}n*"))[0] if glob.glob(f"/sys/class/block/{base}n*") else None
+            namespaces = sorted(glob.glob(f"/sys/class/block/{base}n*"))
+            namespace = namespaces[0] if namespaces else None
             size_text = ""
             if namespace:
                 try:
@@ -1047,6 +1058,7 @@ class LegionBackend:
                 capture_output=True,
                 text=True,
                 timeout=5,
+                check=False,
             )
         except (OSError, subprocess.SubprocessError) as exc:
             raise BackendError(f"重启到固件设置失败：{exc}") from exc
@@ -1102,6 +1114,7 @@ class LegionBackend:
                 capture_output=True,
                 text=True,
                 timeout=3,
+                check=False,
             )
         except (OSError, subprocess.SubprocessError):
             return None
@@ -1461,8 +1474,6 @@ def first_existing(paths: List[Optional[str]]) -> Optional[str]:
 
 
 def platform_release() -> str:
-    import platform
-
     return platform.release()
 
 

@@ -14,7 +14,7 @@ from typing import Deque, Dict, List, Optional
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from .backend import BackendError, LegionBackend, TelemetryWorker
+from .backend import MODE_LABELS, BackendError, LegionBackend, TelemetryWorker
 from .storage import PresetStore, UiSettings
 
 HISTORY_KEYS = (
@@ -84,8 +84,6 @@ class Controller(QObject):
             self.error(exc)
             return False
         if not quiet:
-            from .backend import MODE_LABELS
-
             self.notify(f"已切换到「{MODE_LABELS.get(mode, mode)}」模式", "success")
         return True
 

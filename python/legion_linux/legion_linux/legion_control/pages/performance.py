@@ -3,6 +3,7 @@
 #
 # Legion Control is a community UI for LenovoLegionLinux and is not
 # affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+# pylint: disable=invalid-name,too-many-branches,too-many-statements,broad-exception-caught
 
 """Performance profiles, custom tuning and CPU power-sync control."""
 
@@ -18,7 +19,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QMenu,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -32,7 +32,6 @@ from ..backend import (
 from ..theme import MODE_COLORS
 from ..widgets import (
     ConfirmDialog,
-    MetricTile,
     ModeCard,
     SliderRow,
     StatusChip,

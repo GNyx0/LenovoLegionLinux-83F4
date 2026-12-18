@@ -1,203 +1,137 @@
-> **Custom build for Legion Y9000P IAX10 (83F4): Legion Control**
->
-> This is a community fork of LenovoLegionLinux maintained by GNyx0. It adds
-> the `model_q7cn_83f4` kernel-module configuration and a new PyQt6 control
-> center called **Legion Control**. See [README_83F4.md](README_83F4.md)
-> (Chinese), [NOTICE.md](NOTICE.md) and [DISCLAIMER.md](DISCLAIMER.md).
-> It is not affiliated with or endorsed by Lenovo or the upstream project.
+# Legion Control — Y9000P IAX10（83F4）定制版 LenovoLegionLinux
 
-<h1 align="left">
-  <a href="https://github.com/johnfanv2/LenovoLegionLinux" target="_blank">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/johnfanv2/LenovoLegionLinux/HEAD/docs/assets/legion_logo_dark.svg">
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnfanv2/LenovoLegionLinux/HEAD/docs/assets/legion_logo_light.svg">
-      <img alt="LenovoLegionLinux" src="https://raw.githubusercontent.com/johnfanv2/LenovoLegionLinux/HEAD/docs/assets/legion_logo_dark.svg" height="50" style="max-width: 100%;">
-    </picture>
-  </a>
-    <strong> Lenovo Legion Linux Support </strong>
-</h1>
+这是一个**独立的社区项目**，面向 **联想拯救者 Y9000P IAX10（83F4，BIOS Q7CN37WW）**：
+包含针对 83F4 的 LenovoLegionLinux 内核模块型号配置，以及一个全新的现代化
+PyQt6 控制中心 **Legion Control**。本项目不是 LenovoLegionLinux 官方仓库，
+也不是它的官方衍生发布。
 
-[![Build](https://github.com/johnfanv2/LenovoLegionLinux/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/johnfanv2/LenovoLegionLinux/actions/workflows/build.yml)
-[![Join Discord](https://img.shields.io/discord/761178912230473768?label=Legion%20Series%20Discord)](https://discord.com/invite/legionseries)
-[![Check Reddit](https://img.shields.io/static/v1?label=Reddit&message=LenovoLegion&color=green)](https://www.reddit.com/r/LenovoLegion/)
-[![More Reddit](https://img.shields.io/static/v1?label=Reddit&message=linuxhardware&color=blueviolet)](https://www.reddit.com/r/linuxhardware/)
-</br>
-[![Unbutu and Debian PPA](https://img.shields.io/badge/Ubuntu%2FDebian-Debian_Repo-red)](https://tracker.debian.org/pkg/lenovolegionlinux)
-[![Fedora Copr](https://img.shields.io/badge/Nobara%2FFedora-LenovoLegionLinux-blue)](https://copr.fedorainfracloud.org/coprs/francoism/lenovolegionlinux/)
-[![AUR](https://img.shields.io/aur/version/lenovolegionlinux-git?label=AUR%20Package)](https://aur.archlinux.org/packages/lenovolegionlinux-git)
-[![AUR DKMS](https://img.shields.io/aur/version/lenovolegionlinux-dkms-git?label=AUR%20Package%20%28dkms%29)](https://aur.archlinux.org/packages/lenovolegionlinux-dkms-git)
-[![GURU Overlay](https://img.shields.io/badge/Gentoo_Overlay-GURU-blueviolet)](https://gitweb.gentoo.org/repo/proj/guru.git/)
-[![LLL Package](https://img.shields.io/badge/Live%20Ebuild-sys--firmware%2Flenovolegionlinux-blueviolet)](https://gpo.zugaina.org/sys-firmware/lenovolegionlinux)
-[![NixOS](https://img.shields.io/badge/NixOS--package-lenovo--legion-9cf)](https://search.nixos.org/packages?channel=unstable&from=0&size=50&sort=relevance&type=packages&query=lenovo-legion)
-</br>
-[![Nobara](https://img.shields.io/badge/Nobara_Linux-Kernel_Patched-green)](https://nobaraproject.org/)
-[![PikaOS](https://img.shields.io/badge/PikaOS_Linux-Kernel_Patched-green)](https://pika-os.com/)
----
+最新版本：**v1.0.1** · [下载 .deb 与 SHA256SUMS](https://github.com/GNyx0/LenovoLegionLinux-83F4/releases/latest)
 
-#### Other language versions of this README file:
+> **非官方项目**：与 Lenovo 及 LenovoLegionLinux 上游无隶属或背书关系。
+> “Lenovo / Legion / Legion Zone” 是 Lenovo 的商标。详见
+> [NOTICE.md](NOTICE.md) 与 [DISCLAIMER.md](DISCLAIMER.md)。
+> 请先阅读免责声明：本项目会写入固件/EC/内核接口，使用风险自负。
 
-* [简体中文版简介](README_zh-hans.md)
+![Legion Control 首页](docs/83f4/screenshots/dashboard.png)
+![最大化窗口的响应式布局](docs/83f4/screenshots/dashboard-maximized.png)
 
----
+## 支持范围
 
-**This project is not affiliated with Lenovo in any way**
+- 已验证：Y9000P IAX10（DMI `83F4`，`Q7CN37WW`），Ubuntu 26.04.1，内核
+  `7.3.0-1007-oem`，python3-pyqt6。
+- 驱动包含上游 LenovoLegionLinux 对其它机型的支持，但本项目只对 83F4
+  做了实机验证；其它机型请自行确认，风险自负。
+- 需要 x86-64；内核模块通过 DKMS 构建。Secure Boot 用户需要自行配置 MOK
+  签名（不要为了使用本模块而随意关闭 Secure Boot/BitLocker）。
 
-Lenovo Legion Linux (LLL) brings additional drivers and tools for Lenovo Legion series laptops to Linux. It
-is the alternative to Lenovo Vantage or Legion Zone (both Windows only).
+## 从 Releases 安装
 
-It allows you to control features like the fan curve, power mode, power limits, rapid charging, and more. This has been achieved through reverse engineering and disassembling the ACPI firmware, as well as the firmware and memory of the embedded controller (EC).
-
-:star: **Please star this repository if this is useful or might be useful in the future.**
-
-:star2: **My goal is to merge the driver into the main Linux kernel so it comes automatically with Linux and no recompilation is required after a Linux update**
-
-:boom: **Starring shows that this is useful to me and the Linux community so hopefully a merge into the Kernel is possible.**
-
-## :rocket: Features
-
-<p align="center">
-    <img height="300" style="float: center;" src="docs/assets/fancurve_gui.jpg" alt="fan curve GUI preview with example data">
-    <img height="300" style="float: center;" src="docs/assets/psensor.png" alt="psensor">
-    <img height="300" style="float: center;" src="docs/assets/powermode.png" alt="powermode">
-</p>
-
-- [X] Light on RAM and CPU and without telemetry
-- [X] Fully controllable using scripts or from the command-line
-- [X] Simple GUI replacement for Lenovo Vantage: Fan curve, FN Lock, Win Key, Touchpad Power, Camera Power, Battery Conservation, Rapid Charging, Charge output from always on USB, Display Overdrive (only shown when the firmware reports that the panel supports it; not on OLED panels such as the Legion Pro 7 16IAX10H's), Y-Logo LED Light, IO-Port LED Light, Hybrid Mode (GSync), CPU and GPU Overclock:
-    - Switch battery conservation mode; keep battery at 60% when on AC to prolong battery life (https://bugs.kde.org/show_bug.cgi?id=441057)
-    - Toggle Fn lock; Use special function on F1-F12 keys without pressing the Fn key
-    - Enable or disable touchpad
-- [X] Set a fully featured custom fan curve with up to 10 points:
-  - Set temperature points for when the fan speed (level) should change
-  - Use CPU, GPU and IC temperature to control the fan all at the same time
-  - Set the fan speed (RPM) at each level
-  - Even allows speed below 1600 RPM
-  - Set minimum temperature for each level that must be fallen below before slowing down the fans again
-  - Set acceleration and deceleration for each the fan when the fan speed should increase or decrease
-  - Save and load presets for different modes
-- [X] Lock and unlock the fan controller and fan speed
-- [X] Lift the firmware-imposed fan ceiling on supported models (`fan_unlock` sysfs / `legion_cli fan-unlock-{enable,disable,status}`). On the Legion Pro 7 16IRX8H (BIOS KWCN54WW) this raises the cap from ~4400 RPM to ~7100 RPM. Discovered via `WMAA(0, 0x0D, 0x01)` — see issue #429. The sysfs node is gated behind a `has_fan_unlock` model/BIOS allowlist and only exposed on validated firmwares (currently KWCN54WW).
-- [X] Instant Boot: power the laptop on when an AC adapter (`instant_boot_ac`) or a USB-PD charger (`instant_boot_usb_pd`) is connected (`legion_cli instant-boot-{ac,usb-pd}-{enable,disable,status}`, GUI "Other Options"). Exposed only where the DSDT implements the WMI feature ids 0x03010001/0x03010002 (`has_instant_boot`, currently the Legion Pro 7 16IAX10H / Q7CN and 16AFR10H / SMCN, the Legion 5 15IRX10 / QNCN and the Legion 5 15IAX10 / S2CN).
-- [X] Switch power mode (quiet, balanced, performance) using software
-  - Now you can do it using software in your system settings
-  - Changing with `Fn+Q` is also possible
-  - Depending on your desktop environment, you could automatically switch to quiet mode if you are on battery or performance mode when on AC power (e.g. KDE's Energy Saving settings)
-  - Switch between different fan profiles depending on the power profile (See: [Lenovo Legion Laptop Support Daemon](docs/usage.md#lenovo-legion-laptop-support-daemonlegiond))
-- [X] Monitor fan speeds and temperatures (CPU, GPU, IC) using the now available sensors
-- [X] Enable or disable automatic switching to a "Mini Fan Curve" if temperatures are low for a long time
-- [X] **SmartFan** — lightweight shell-based fan daemon for Legion 7 Gen 10+ using `acpi_call` (no full kernel module needed). 4 modes, smooth ramping, LED sync, TUI switcher. See [`extra/smartfan/`](extra/smartfan/)
-
-## :mega: Overview
-
-- it comes with a driver (kernel module) that implements the Linux standard interfaces (sysfs, debugfs, hwmon)
-- using standard Linux interfaces makes it is compatible with the command line/file interface or standard GUI tools like psensor
-- compared to vendor tools for Windows, it even allows to set the fan curve. This allows to keep the fans
-  slowly and quietly running instead of constantly switching between fans off and loud fans. Perfect for quiet office work. :office:
-
-## :package: Installation
-
-### Distribution packages
-
-- Debian/Ubuntu:
-  - Debian repo (for now): [here](https://tracker.debian.org/pkg/lenovolegionlinux)
-- Fedora/RHEL Base Distros:
-    - Fedora COPR (community-maintained): [here](https://copr.fedorainfracloud.org/coprs/francoism/lenovolegionlinux/)
-- Arch Base Distros:
-    - [lenovolegionlinux-git](https://aur.archlinux.org/packages/lenovolegionlinux-git)
-    - [lenovolegionlinux-dkms-git](https://aur.archlinux.org/packages/lenovolegionlinux-dkms-git)
-- Gentoo Base Distros:
-    - [GURU Overlay](https://gitweb.gentoo.org/repo/proj/guru.git)
-    - [ebuild](https://gpo.zugaina.org/sys-firmware/lenovolegionlinux)
-- [NixOS](https://search.nixos.org/packages?channel=unstable&from=0&size=50&sort=relevance&type=packages&query=lenovo-legion)
-
-### Build from source
+下载 Release 中的三个 `.deb` 后：
 
 ```bash
-git clone https://github.com/johnfanv2/LenovoLegionLinux.git
-cd LenovoLegionLinux/kernel_module
-make
-sudo make reloadmodule
+sudo apt install \
+  ./lenovolegionlinux-83f4-dkms_1.0.1-1_amd64.deb \
+  ./legiond-83f4_1.0.1-1_amd64.deb \
+  ./legion-control_1.0.1-1_all.deb
+sudo reboot
 ```
 
-Install the build dependencies for your distribution first, then run the
-[initial usage tests](docs/initial-testing.md) before installing permanently
-or via DKMS. See the [installation guide](docs/installation.md) for
-dependencies per distribution, DKMS, Secure Boot and uninstalling.
+说明：
 
-## :pushpin: Supported Models
+- `lenovolegionlinux-83f4-dkms` 安装定制内核模块（`legion-laptop`）。它与
+  发行版包 `lenovolegionlinux-dkms` 冲突并替换它；需要当前内核的 headers
+  以及 DKMS 构建环境。Secure Boot 开启时，模块需用已登记到固件的 MOK 签名。
+- `legiond-83f4` 是带 `cpu_powerlimit_sync` 的新版上游 daemon，与发行版
+  旧版 `legiond` 冲突并替换它。安装后**不会**自动启用服务。
+- `legion-control` 是界面本体。启动方式：
+  - 应用菜单里的 **Legion Control (83F4)**（使用 `pkexec` 提权）；
+  - 或在终端执行 `sudo legion-control`。
+  - 入口脚本也会生成兼容命令 `legion-gui-83f4`。
 
-Lenovo Legion models from 2020 up to the latest 2025 models probably work, and
-several LOQ models are supported as well. If your BIOS version has the same
-leading letters as a confirmed model, e.g. EFCN (like EFCN54WW), it will
-probably work. See [Compatible Models](docs/compatible-models.md) for the
-confirmed models and their supported features; the complete list is the DMI
-allowlist in [`kernel_module/legion-laptop.c`](kernel_module/legion-laptop.c).
-If you want to confirm that your model works or if it does not work, please
-raise an issue.
+安装后若构建内核模块失败，请检查 DKMS 输出：
 
-## :books: Documentation
+```bash
+sudo dkms status
+sudo dkms autoinstall
+# 需要时，按当前内核安装 headers：
+sudo apt install build-essential linux-headers-$(uname -r)
+```
 
-| Guide | Contents |
-| --- | --- |
-| [Installation](docs/installation.md) | Dependencies, build, permanent install, DKMS, Secure Boot, uninstall |
-| [Initial Usage Testing](docs/initial-testing.md) | Check that the module loads, reads sensors and the fan curve, and writes the fan curve |
-| [Usage](docs/usage.md) | Monitoring, fan curves (GUI, CLI, script), power modes, `legiond`, fan unlock, battery, Fn lock, touchpad, keyboard backlight |
-| [Compatible Models](docs/compatible-models.md) | Confirmed models and their supported features |
-| [FAQ](docs/faq.md) | Temperatures, fan behavior, power modes, BIOS/EC reset, troubleshooting |
-| [Known Issues](docs/known-issues.md) | Firmware limitations of the fan curve interfaces |
-| [Features and Testing](docs/FEATURES_AND_TESTING.md) | Per-model and per-feature notes and hardware test procedures |
-| [Overview for Developers](docs/developers.md) | The components of this project |
-| [Reverse Engineering](docs/REVERSE_ENGINEER.md) | Collecting WMI/ACPI/EC data for new models |
-| [Test Plan](docs/TESTPLAN.md) | Manual test plan |
-| [Credits](docs/credits.md) | Basis of this work, contributors and tools based on LLL |
+## 功能
 
-## :art: Community Frontends
+- **性能**：安静 / 均衡 / 野兽 / 超能 / 自定义 五档（`platform_profile`）；
+  自定义模式可调 CPU PL1/PL2、交叉负载功耗、CPU/GPU 温度墙、GPU 交流功耗
+  偏移；支持保存调校预设。
+- **CPU 功耗同步**：`legiond` 按模式把固件的 PL1/PL2 默认值写入 CPU RAPL。
+  开关会停用/恢复 `thermald`（两者会争用同一组 RAPL 寄存器）。
+- **风扇**：10 点等级曲线编辑器、内置预设、用户预设保存/载入/删除、
+  三风扇 RPM 曲线、风扇全速、进入自定义模式时自动应用保存的曲线（默认关闭）。
+- **电池**：常规 / 快充 / 养护、健康度与循环次数、AC/USB-PD 通电自启、开盖自启。
+- **设备**：Fn 锁、Windows 键、触控板、关机 USB 充电、白色键盘背光亮度。
+  摄像头是本机物理 e-Shutter，软件无法切换。
+- **显示**：面板/GPU/显存信息、混合模式（G-Sync）启动请求、OLED 保护
+  （GNOME 深色外观/夜间模式/自动隐藏 Dock）。
+- **监控**：CPU/GPU 温度、占用、功耗、频率与三风扇滚动曲线；按采样间隔开始
+  记录并导出 CSV。
+- **系统**：处理器、BIOS/EC、LLL 模块签名、DKMS；SMBIOS 内存条、NVMe、
+  网卡、音频、面板详情；界面状态与采样间隔；重启到固件设置。
+- **其他**：托盘菜单与后台通知、窗口边缘/右下角拖动调整大小、记住上次页面
+  与窗口几何。
+- **响应式布局**：窗口可以自由拖动边缘/角落调整大小。仪表尺寸和页面内容宽度
+  有上限；窗口足够高时，首页会追加风扇/功耗/占用/频率趋势图，而不是把三个
+  仪表拉伸成整屏大小。1360×860 下保持紧凑布局。
 
-Alternative graphical frontends built on top of LLL. They are maintained
-separately, so please report their bugs in their own repositories.
+![性能页](docs/83f4/screenshots/performance.png)
+![风扇页](docs/83f4/screenshots/fan.png)
 
-- **[Legion Linux Frontend](https://github.com/Prn-Ice/LenovoLegionLinuxFrontend)**
-  is a Flutter desktop app, available as an AppImage or a Nix package. It
-  offers a dashboard for power modes, temperatures and fan speeds, a fan curve
-  editor, battery and Fn-lock toggles, keyboard lighting (Spectrum HID or
-  OpenRGB) and NVIDIA dGPU monitoring. It drives `legion_cli` through a Polkit
-  helper. It is currently an alpha prerelease tested on a single model, and
-  testers are welcome.
-- **PlasmaVantage** (KDE) and **CinnamonVantage** (Cinnamon) are panel widgets.
-  See [Credits](docs/credits.md#tools-that-are-based-on-lenovolegionlinux).
+界面图标和图形由应用自己的 QPainter 代码绘制；没有使用 Lenovo 安装包中的
+图片、字体、图标或其它专有资源。Legion Zone 安装包仅用于功能对照分析，
+未随项目分发。
 
-## :handshake: Contributing
+## 不包含的内容
 
-**Pull requests are very welcome!** Filing an issue alone is helpful, but there is only so much developers can do without access to your hardware — especially for "does not work on my model" reports. If you can, please try to fix it yourself:
+Legion Zone 的 Windows 专属能力：游戏中心、加速器/XunYou、AI 助手/变声、
+高光录制、外设管理、系统清理/DLL 修复、账号/商店/更新等。这些依赖 Windows
+服务、内核驱动或云端。RGB 灯效、刷新率/色域/HDR 切换、独显直连完整 MUX
+切换、CPU/GPU 超频在本分支也未实现；CPU OC 在本机固件为
+`issupportcpuoc=0`，GPU OC 需要 NVIDIA 用户态接口且不属于上游 LLL。
 
-1. Clone the repo and modify the code locally (e.g. add your model to the DMI allowlist in `kernel_module/legion-laptop.c`). AI coding assistants work well for this — the repo ships an [AGENTS.md](AGENTS.md) with build and test instructions written for them.
-2. Test it on your own laptop until everything works (see the verification commands in [AGENTS.md](AGENTS.md) and the [initial usage tests](docs/initial-testing.md)).
-3. Open a pull request that references your issue.
+## 从源码构建 .deb
 
-Most of the model support in this project was contributed exactly this way. Also see [CONTRIBUTING.md](CONTRIBUTING.md).
+需要 `dpkg-deb`、`gcc`、`make`、`libinih-dev`、Python 3 + PyQt6（生成图标）。
 
-## :warning: Disclaimer
+```bash
+git clone https://github.com/GNyx0/LenovoLegionLinux-83F4.git
+cd LenovoLegionLinux-83F4
+git checkout 83f4-custom
+bash packaging/build-debs.sh
+ls -l dist/
+```
 
-- **the tool comes with no warranty. Use at your own risk.**
-- **this project is not affiliated with Lenovo in any way.**
-- this is a small hobby project; please be patient and read through this README and the [documentation](docs/README.md) carefully before you ask for support
-- if your Lenovo Legion laptop is not supported and you are ready to perform some tests please notify me
-- this is a Linux only tool and will probably not run in WSL; for Windows use one of the available Windows tools
-  - [LenovoLegionToolkit](https://github.com/BartoszCichecki/LenovoLegionToolkit)
-  - [LegionFanControl](https://www.legionfancontrol.com/)
+构建脚本在 `dist/` 生成三个 `.deb` 和 `SHA256SUMS`。它不会自动安装或修改
+当前系统的包；是否安装由你决定。
 
-## Star History
+## 验证与已知限制
 
-<a href="https://www.star-history.com/?repos=johnfanv2%2Flenovolegionlinux&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=johnfanv2/lenovolegionlinux&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=johnfanv2/lenovolegionlinux&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=johnfanv2/lenovolegionlinux&type=date&legend=top-left" />
- </picture>
-</a>
+- 硬件写入/恢复测试（详见 [docs/83f4/verify_controls.py](docs/83f4/verify_controls.py) 与提交历史）：
+  性能模式、PL1/CPU 温度墙、风扇曲线、风扇全速、充电模式、Fn/Windows 键/
+  触控板/AC 与 USB-C 自启/开盖自启、键盘背光、OLED 三个 GNOME 开关通过。
+- 摄像头 `camera_power` 不可软件切换，已从界面移除。
+- CPU 功耗同步实测：performance 130/190 W、balanced 90/125 W；custom 由
+  固件处理。
+- 混合模式只完成了同值写入验证，真实切换后重启的显示路由未在实机验证。
+- 重启后的自动加载尚未完成整体验证；这是后续验证项。
+- 默认保持 `thermald` 运行、CPU 功耗同步关闭；启用前请阅读界面确认提示。
 
-## Legal Matters
+## 许可证与上游
 
-Reference to any Lenovo products, services, processes, or other information and/or use of Lenovo Trademarks does not constitute or imply endorsement, sponsorship, or recommendation thereof by Lenovo.
-
-The use of Lenovo®, Lenovo Legion™, Yoga®, IdeaPad® or other trademarks within this website and associated tools and libraries is only to provide a recognisable identifier to users to enable them to associate that these tools will work with Lenovo laptops.
+- 上游 LenovoLegionLinux（johnfanv2 及贡献者）：
+  https://github.com/johnfanv2/LenovoLegionLinux ，许可证见根目录
+  [LICENSE](LICENSE)（GPL-2.0；部分文件为 GPL-2.0-or-later）。
+- 本分支新增的 **Legion Control UI 与打包脚本**：GPL-3.0-or-later，见
+  [LICENSE-GPL-3.0-or-later](LICENSE-GPL-3.0-or-later) 以及源代码中的
+  SPDX 头。
+- 83F4 内核模块配置等衍生修改：GPL-2.0-or-later（与上游文件头一致）。
+- 选用 GPL-3.0-or-later 的原因是新 UI 使用 GPLv3 的 PyQt6；上游 GPL-2.0
+  组件沿用原许可证，不作为单一作品重新许可。
+- 详见 [NOTICE.md](NOTICE.md)。

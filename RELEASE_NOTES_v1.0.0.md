@@ -27,7 +27,7 @@ sudo reboot
 Then launch **Legion Control (83F4)** from the app menu, or run
 `sudo legion-control`. Secure Boot users must sign the DKMS module with a
 MOK-enrolled key; kernel headers for the running kernel and DKMS build tools
-are required. See [README_83F4.md](README_83F4.md) and
+are required. See [README.md](README.md) and
 [packaging/README.md](packaging/README.md) for details.
 
 ## Highlights

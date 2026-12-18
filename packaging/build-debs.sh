@@ -45,7 +45,7 @@ make_stage() {
 install_common_docs() {
     local name="$1" stage="$2"
     local doc="$stage/usr/share/doc/$name"
-    install -m 0644 "$REPO/README_83F4.md" "$doc/README.md"
+    install -m 0644 "$REPO/README.md" "$doc/README.md"
     install -m 0644 "$REPO/NOTICE.md" "$REPO/DISCLAIMER.md" "$doc/"
     install -m 0644 "$REPO/LICENSE" "$doc/LICENSE-upstream-GPL-2.0"
     install -m 0644 "$REPO/LICENSE-GPL-3.0-or-later" "$doc/LICENSE-GPL-3.0-or-later"

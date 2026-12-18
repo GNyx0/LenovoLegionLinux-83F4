@@ -1,3 +1,11 @@
+> **Custom build for Legion Y9000P IAX10 (83F4): Legion Control**
+>
+> This is a community fork of LenovoLegionLinux maintained by GNyx0. It adds
+> the `model_q7cn_83f4` kernel-module configuration and a new PyQt6 control
+> center called **Legion Control**. See [README_83F4.md](README_83F4.md)
+> (Chinese), [NOTICE.md](NOTICE.md) and [DISCLAIMER.md](DISCLAIMER.md).
+> It is not affiliated with or endorsed by Lenovo or the upstream project.
+
 <h1 align="left">
   <a href="https://github.com/johnfanv2/LenovoLegionLinux" target="_blank">
     <picture>

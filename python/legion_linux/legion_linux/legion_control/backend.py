@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GNyx0
+#
+# Legion Control is a community UI for LenovoLegionLinux and is not
+# affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+
 """Hardware/backend layer for the modern Legion Control application.
 
 The module intentionally talks to the same sysfs/firmware interfaces used by
@@ -20,7 +26,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
-APP_VERSION = "1.0"
+APP_VERSION = "1.0.0"
 
 # ---------------------------------------------------------------------------
 # small helpers
@@ -529,13 +535,31 @@ class LegionBackend:
 
     def sync_status(self) -> Dict[str, Any]:
         legiond_bin = shutil.which("legiond") or "/usr/local/bin/legiond"
+        present = os.path.exists(legiond_bin)
+        supported = present and self._legiond_supports_power_sync(legiond_bin)
         return {
-            "installed": os.path.exists(legiond_bin),
+            "installed": supported,
+            "legiond_present": present,
+            "power_sync_supported": supported,
             "legiond_active": self._unit_state("is-active", "--quiet", "legiond"),
             "legiond_enabled": self._unit_state("is-enabled", "--quiet", "legiond"),
             "thermald_active": self._unit_state("is-active", "--quiet", "thermald"),
             "thermald_enabled": self._unit_state("is-enabled", "--quiet", "thermald"),
         }
+
+    @staticmethod
+    def _legiond_supports_power_sync(path: str) -> bool:
+        """The upstream 0.0.20 daemon lacks cpu_powerlimit_sync.
+
+        The newer daemon carries the config key and log strings in its
+        binary.  Checking for the marker prevents the UI from pretending an
+        old distro legiond can synchronise RAPL.
+        """
+        try:
+            with open(path, "rb") as handle:
+                return b"cpu_powerlimit_sync" in handle.read(2_000_000)
+        except OSError:
+            return False
 
     def _power_sync_state_path(self) -> str:
         return "/etc/legion-83f4/power-sync.json"
@@ -559,6 +583,11 @@ class LegionBackend:
     def enable_power_sync(self) -> None:
         if not (shutil.which("legiond") or os.path.exists("/usr/local/bin/legiond")):
             raise BackendError("legiond 尚未安装")
+        legiond_bin = shutil.which("legiond") or "/usr/local/bin/legiond"
+        if not self._legiond_supports_power_sync(legiond_bin):
+            raise BackendError(
+                "当前 legiond 版本不支持 CPU 功耗同步，请安装新版 legiond（Legion Zone 83F4 配套包）"
+            )
         if not os.path.exists("/etc/systemd/system/legiond.service") and not os.path.exists(
             "/usr/lib/systemd/system/legiond.service"
         ):

@@ -1,0 +1,10 @@
+legion-control (1.0.0-1) unstable; urgency=medium
+
+  * Initial public release for Lenovo Legion Y9000P IAX10 (83F4).
+  * Modern PyQt6 control center with performance, fan, battery, display,
+    devices, monitoring and system pages.
+  * User fan/tuning presets, monitor CSV export, extended hardware details,
+    UI state persistence, tray integration and resize support.
+  * GPL-3.0-or-later for the new UI and packaging.
+
+ -- GNyx0 <245481215+GNyx0@users.noreply.github.com>  Thu, 18 Dec 2026 17:00:00 +0800

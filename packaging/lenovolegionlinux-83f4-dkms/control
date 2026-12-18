@@ -1,0 +1,22 @@
+Package: lenovolegionlinux-83f4-dkms
+Version: 1.0.0-1
+Section: kernel
+Priority: optional
+Architecture: amd64
+Maintainer: GNyx0 <245481215+GNyx0@users.noreply.github.com>
+Depends: dkms (>= 3.0.11)
+Recommends: linux-headers-generic | linux-headers-amd64 | linux-headers
+Conflicts: lenovolegionlinux-dkms
+Replaces: lenovolegionlinux-dkms
+Homepage: https://github.com/GNyx0/LenovoLegionLinux-83F4
+Description: DKMS kernel module for LenovoLegionLinux on Y9000P IAX10 (83F4)
+ Out-of-tree LenovoLegionLinux kernel module (legion-laptop) built through
+ DKMS, carrying the dedicated model_q7cn_83f4 configuration for the Lenovo
+ Legion Y9000P IAX10 (DMI 83F4 / Q7CN) plus upstream support for other
+ Lenovo Legion models.
+ .
+ The package registers the module with DKMS and attempts to build and
+ install it for the running kernel. Kernel headers for the running kernel
+ are required; with Secure Boot enabled the module must be signed with a
+ MOK-enrolled key. This unofficial package conflicts with and replaces the
+ distribution package lenovolegionlinux-dkms.

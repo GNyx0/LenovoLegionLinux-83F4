@@ -1,0 +1,6 @@
+legiond-83f4 (1.0.0-1) unstable; urgency=medium
+
+  * Initial public build for Lenovo Legion Y9000P IAX10 (83F4).
+  * Built from the LenovoLegionLinux branch carrying cpu_powerlimit_sync.
+
+ -- GNyx0 <245481215+GNyx0@users.noreply.github.com>  Thu, 18 Dec 2026 17:00:00 +0800

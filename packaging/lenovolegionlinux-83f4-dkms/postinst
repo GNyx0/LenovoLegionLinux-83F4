@@ -1,0 +1,28 @@
+#!/bin/sh
+set -e
+NAME=lenovolegionlinux-83f4
+VERSION=1.0.0
+KERNELVER=$(uname -r)
+
+if [ "$1" = configure ] && command -v dkms >/dev/null 2>&1; then
+    dkms add -m "$NAME" -v "$VERSION" >/dev/null 2>&1 || true
+    if [ -d "/lib/modules/$KERNELVER/build" ]; then
+        if dkms build -m "$NAME" -v "$VERSION" --force >/dev/null 2>&1; then
+            if dkms install -m "$NAME" -v "$VERSION" --force >/dev/null 2>&1; then
+                echo "lenovolegionlinux-83f4: built and installed for kernel $KERNELVER."
+            else
+                echo "lenovolegionlinux-83f4: module built but could not be installed for $KERNELVER." >&2
+                echo "Check Secure Boot/MOK signing, then run: sudo dkms install -m $NAME -v $VERSION --force" >&2
+            fi
+        else
+            echo "lenovolegionlinux-83f4: DKMS build failed for $KERNELVER." >&2
+            echo "Install build tools and headers: sudo apt install build-essential linux-headers-$KERNELVER" >&2
+            echo "Then run: sudo dkms build -m $NAME -v $VERSION --force && sudo dkms install -m $NAME -v $VERSION --force" >&2
+        fi
+    else
+        echo "lenovolegionlinux-83f4: kernel headers for $KERNELVER are missing." >&2
+        echo "Install linux-headers-$KERNELVER, then run: sudo dkms autoinstall" >&2
+    fi
+    echo "A reboot (or 'sudo modprobe legion_laptop' after signing) is needed before the new module is used." >&2
+fi
+exit 0

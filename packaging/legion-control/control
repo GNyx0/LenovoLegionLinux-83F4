@@ -1,0 +1,21 @@
+Package: legion-control
+Version: 1.0.0-1
+Section: utils
+Priority: optional
+Architecture: all
+Maintainer: GNyx0 <245481215+GNyx0@users.noreply.github.com>
+Depends: python3 (>= 3.10), python3-pyqt6, dmidecode, pciutils
+Recommends: pkexec, xauth, legiond-83f4, lenovolegionlinux-83f4-dkms
+Homepage: https://github.com/GNyx0/LenovoLegionLinux-83F4
+Description: Modern control center for Legion Y9000P IAX10 (83F4)
+ Legion Control is a PyQt6 desktop UI for the custom 83F4 build of
+ LenovoLegionLinux. It provides performance modes, firmware power and
+ temperature tuning, fan curves and full-speed control, battery charge
+ modes, device switches, OLED helpers, monitoring with CSV export and
+ hardware information.
+ .
+ It is an unofficial community project, not affiliated with or endorsed by
+ Lenovo. Most hardware controls require a compatible LenovoLegionLinux
+ kernel module (lenovolegionlinux-83f4-dkms or an equivalent 83F4 build);
+ CPU power-limit synchronisation additionally requires the newer legiond
+ daemon (legiond-83f4).

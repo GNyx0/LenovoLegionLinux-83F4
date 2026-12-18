@@ -1,0 +1,37 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: LenovoLegionLinux
+Upstream-Contact: johnfanv2
+Source: https://github.com/johnfanv2/LenovoLegionLinux
+
+Files: usr/share/legion-control/* usr/bin/legion-control usr/share/applications/legion-control-83f4.desktop usr/share/icons/hicolor/256x256/apps/legion-control.png usr/share/doc/legion-control/*
+Copyright: 2026 GNyx0
+License: GPL-3.0-or-later
+
+Files: debian/*
+Copyright: 2026 GNyx0
+License: GPL-3.0-or-later
+
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ You should have received a copy of the GNU General Public License along
+ with this program.  If not, see <https://www.gnu.org/licenses/>.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in /usr/share/common-licenses/GPL-3.
+
+Comment:
+ Legion Control is a new, independently written UI for the community
+ LenovoLegionLinux project. It is not affiliated with or endorsed by Lenovo.
+ The repository also carries upstream LenovoLegionLinux code under its own
+ GPL-2.0 / GPL-2.0-or-later terms; see NOTICE.md in the source repository.
+ This package itself contains the UI and packaging only, not upstream driver
+ binaries or Lenovo proprietary assets.

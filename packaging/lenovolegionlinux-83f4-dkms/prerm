@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+NAME=lenovolegionlinux-83f4
+VERSION=1.0.0
+if [ "$1" = remove ] && command -v dkms >/dev/null 2>&1; then
+    dkms remove -m "$NAME" -v "$VERSION" --all >/dev/null 2>&1 || true
+fi
+exit 0

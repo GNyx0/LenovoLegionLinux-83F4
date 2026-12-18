@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GNyx0
+# Launch Legion Control (root UI; desktop entry uses pkexec).
+set -u
+if [ "$(id -u)" -ne 0 ]; then
+    echo "请用 sudo 或 pkexec 运行：sudo legion-control" >&2
+    exit 1
+fi
+uid="${SUDO_UID:-${PKEXEC_UID:-1000}}"
+if [ -z "${DISPLAY:-}" ]; then
+    export DISPLAY=:0
+fi
+if [ -z "${XAUTHORITY:-}" ]; then
+    XAUTH=$(ls -1t /run/user/"$uid"/.mutter-Xwaylandauth.* /run/user/"$uid"/gdm/Xauthority 2>/dev/null | head -1)
+    if [ -z "$XAUTH" ]; then
+        home=$(getent passwd "$uid" | cut -d: -f6)
+        [ -n "$home" ] && [ -f "$home/.Xauthority" ] && XAUTH="$home/.Xauthority"
+    fi
+    [ -n "$XAUTH" ] && export XAUTHORITY="$XAUTH"
+fi
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+runtime_dir="/run/user/$uid"
+if [ -S "$runtime_dir/bus" ]; then
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$runtime_dir}"
+    export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$runtime_dir/bus}"
+fi
+exec /usr/bin/python3 /usr/share/legion-control/legion_linux/legion_control_app.py "$@"

@@ -1,0 +1,23 @@
+Package: legiond-83f4
+Version: 1.0.0-1
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: GNyx0 <245481215+GNyx0@users.noreply.github.com>
+Depends: libc6 (>= 2.38), libinih1, lenovolegionlinux-83f4-dkms
+Conflicts: legiond
+Replaces: legiond
+Homepage: https://github.com/GNyx0/LenovoLegionLinux-83F4
+Description: CPU RAPL power-limit sync daemon for LenovoLegionLinux (83F4 build)
+ A newer build of the upstream LenovoLegionLinux legiond daemon with
+ cpu_powerlimit_sync support. It writes the firmware's per-performance-mode
+ CPU PL1/PL2 defaults to RAPL when the platform profile changes.
+ .
+ This package installs /usr/bin/legiond, /usr/bin/legiond-ctl and a
+ systemd unit. The service is not enabled by default; Legion Control can
+ enable it from the CPU power sync switch (which also disables thermald to
+ avoid the two daemons overwriting each other).
+ .
+ It conflicts with and replaces the distribution package "legiond" (the
+ 0.0.20 daemon does not have cpu_powerlimit_sync). It is an unofficial
+ community build, not affiliated with Lenovo.

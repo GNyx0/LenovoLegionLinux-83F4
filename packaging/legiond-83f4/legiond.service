@@ -1,0 +1,10 @@
+[Unit]
+Description=Legion Control CPU power-limit sync daemon (LenovoLegionLinux)
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/bin/legiond
+ExecReload=/usr/bin/legiond-ctl reload
+
+[Install]
+WantedBy=multi-user.target

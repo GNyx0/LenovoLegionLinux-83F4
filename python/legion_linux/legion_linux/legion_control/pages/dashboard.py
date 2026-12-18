@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GNyx0
+#
+# Legion Control is a community UI for LenovoLegionLinux and is not
+# affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+
 """Dashboard: live gauges, mode selector and quick controls."""
 
 from __future__ import annotations

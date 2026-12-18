@@ -7,6 +7,7 @@ __pycache__/
 legion_linux.egg-info/
 
 deb_dist
+/dist/
 
 reverse_engineer
 

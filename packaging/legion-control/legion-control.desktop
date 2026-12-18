@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Legion Control (83F4)
+Name[zh_CN]=Legion Control（83F4）
+Comment=Modern control center for LenovoLegionLinux on Legion Y9000P IAX10 (83F4)
+Comment[zh_CN]=联想拯救者 Y9000P IAX10（83F4）的 LenovoLegionLinux 现代化控制中心
+Exec=pkexec /usr/bin/legion-control
+Icon=legion-control
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=Legion;Lenovo;fan;battery;performance;83F4;
+StartupNotify=false

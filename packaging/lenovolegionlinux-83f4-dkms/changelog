@@ -1,0 +1,6 @@
+lenovolegionlinux-83f4-dkms (1.0.0-1) unstable; urgency=medium
+
+  * Initial DKMS package for the 83F4-custom LenovoLegionLinux tree.
+  * Includes the dedicated model_q7cn_83f4 configuration.
+
+ -- GNyx0 <245481215+GNyx0@users.noreply.github.com>  Thu, 18 Dec 2026 17:00:00 +0800

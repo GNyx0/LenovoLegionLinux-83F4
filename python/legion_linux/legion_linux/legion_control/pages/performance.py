@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GNyx0
+#
+# Legion Control is a community UI for LenovoLegionLinux and is not
+# affiliated with or endorsed by Lenovo or the LenovoLegionLinux upstream.
+
 """Performance profiles, custom tuning and CPU power-sync control."""
 
 from __future__ import annotations
@@ -363,14 +369,22 @@ class PerformancePage(BasePage):
         self._sync_status = status
         installed = bool(status.get("installed"))
         if self.sync_row:
+            if installed:
+                tooltip = None
+            elif status.get("legiond_present"):
+                tooltip = "已安装的 legiond 不支持 CPU 功耗同步，需要新版 legiond 包"
+            else:
+                tooltip = "未安装 legiond，无法启用功耗同步"
             self.sync_row.set_value(
                 bool(status.get("legiond_active")),
                 enabled=installed,
-                tooltip=None if installed else "未安装 legiond，无法启用功耗同步",
+                tooltip=tooltip,
             )
             parts = []
             if not installed:
-                parts.append("未安装 legiond")
+                parts.append(
+                    "legiond 版本过旧" if status.get("legiond_present") else "未安装 legiond"
+                )
             else:
                 if status.get("legiond_active"):
                     parts.append("legiond 运行中")
